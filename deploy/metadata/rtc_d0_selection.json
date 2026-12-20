@@ -1,0 +1,313 @@
+{
+  "checked_at": "2026-11-13T00:59:22.800490+08:00",
+  "protocol": {
+    "metric": "episode-macro six-joint action NMSE at d=0, same as baseline",
+    "screened_checkpoints": 121,
+    "steps": [
+      15000,
+      65000,
+      67500,
+      77500,
+      120000
+    ],
+    "samples": 1216,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "delays": [
+      0
+    ],
+    "batch_size": 8,
+    "evaluation_sha256": "818bfe91eda774a2149d8876e68306eb18975b73c481b107072d2efb507c88e0",
+    "model_sha256": "b5d6e31266fe512d4f7ffebe0af2929ed114c4a34678c471caf3b85f090d37bf",
+    "sample_manifest_sha256": "8cc12d9f64422dc4f8c9b44726b97788071b1ef878994db27d46f7f20f1388f9",
+    "script_sha256": "ceb40bfe1c69f306a9a944af4c5d7d941b7929d2baf22707a83ffeaeebb039b1",
+    "checkpoint_inference": "Original sampler, no padding correction, no source/weight changes"
+  },
+  "protocol_sha256": "c44be9a2fe902b240a2d0008a18f70b2609d4eb021d4a632575192af84e9328f",
+  "best_step": 67500,
+  "checkpoint": "/data/user/hzhao688/zhaohao/pro/rebot/runs/fruit_20261111/checkpoints/pi05_fruit_joints/fruit_20261111_rtc/67500",
+  "joint_nmse_d0": 0.042366646735487935,
+  "runner_up_step": 77500,
+  "runner_minus_best_ci95": [
+    -0.0005845059790197278,
+    0.000961410385650752
+  ],
+  "near_tie": true,
+  "baseline_step": 130000,
+  "baseline_joint_nmse_d0": 0.04157654649657065,
+  "rtc_minus_baseline_ci95": [
+    -0.0006752088902971889,
+    0.002185069055627626
+  ],
+  "candidates": [
+    {
+      "primary_joint_nmse": 0.04236664673548794,
+      "d0_joint_nmse": 0.042366646735487935,
+      "by_delay": {
+        "0": {
+          "joint_nmse": 0.042366646735487935,
+          "joint_mse": 0.005854700647589891,
+          "joint_mae": 0.050564449276547956,
+          "first_joint_nmse": 0.004831731016227461,
+          "gripper_mae": 0.03784527096491158,
+          "gripper_accuracy": 0.963876096491228,
+          "gripper_tp": 1146.017543859649,
+          "gripper_positive": 1182.9473684210527,
+          "gripper_tn": 1880.5964912280701,
+          "gripper_negative": 1959.2631578947369,
+          "joint0_mse": 0.004060724457260493,
+          "joint1_mse": 0.007512491114517922,
+          "joint2_mse": 0.006607615988574649,
+          "joint3_mse": 0.006073291696837296,
+          "joint4_mse": 0.005354580424133422,
+          "joint5_mse": 0.005519500204215574,
+          "joint_rmse": 0.07651601562803627,
+          "gripper_positive_recall": 0.9687815150975856,
+          "gripper_negative_recall": 0.9598488511613746,
+          "gripper_balanced_accuracy": 0.9643151831294801
+        }
+      },
+      "samples": 1216,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "delays": [
+        0
+      ],
+      "timing": {
+        "inference_seconds": 65.85035920329392,
+        "inference_calls": 456,
+        "steady_inference_seconds": 65.70638676127419,
+        "steady_inference_calls": 455,
+        "reference_check_seconds": 0.0
+      },
+      "step": 67500,
+      "checkpoint": "/data/user/hzhao688/zhaohao/pro/rebot/runs/fruit_20261111/checkpoints/pi05_fruit_joints/fruit_20261111_rtc/67500",
+      "protocol_sha256": "c44be9a2fe902b240a2d0008a18f70b2609d4eb021d4a632575192af84e9328f",
+      "elapsed_seconds": 79.38287104293704,
+      "checked_at": "2026-11-13T00:56:42.184568+08:00",
+      "episode_bootstrap_ci95": [
+        0.036775558887523686,
+        0.04835713391606948
+      ]
+    },
+    {
+      "primary_joint_nmse": 0.04255735325753409,
+      "d0_joint_nmse": 0.042557353257534104,
+      "by_delay": {
+        "0": {
+          "joint_nmse": 0.042557353257534104,
+          "joint_mse": 0.005874440543843601,
+          "joint_mae": 0.05061242843696077,
+          "first_joint_nmse": 0.004902184881475059,
+          "gripper_mae": 0.037499776700532964,
+          "gripper_accuracy": 0.9641228070175439,
+          "gripper_tp": 1144.7368421052631,
+          "gripper_positive": 1182.9473684210527,
+          "gripper_tn": 1882.6666666666667,
+          "gripper_negative": 1959.2631578947369,
+          "joint0_mse": 0.003918552590007415,
+          "joint1_mse": 0.0076276849878097195,
+          "joint2_mse": 0.006582822630793041,
+          "joint3_mse": 0.006101195960968346,
+          "joint4_mse": 0.005335566056987502,
+          "joint5_mse": 0.0056808210364955765,
+          "joint_rmse": 0.0766448990073286,
+          "gripper_positive_recall": 0.9676988788040577,
+          "gripper_negative_recall": 0.9609054603413385,
+          "gripper_balanced_accuracy": 0.9643021695726981
+        }
+      },
+      "samples": 1216,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "delays": [
+        0
+      ],
+      "timing": {
+        "inference_seconds": 66.0055733337067,
+        "inference_calls": 456,
+        "steady_inference_seconds": 65.86139174876735,
+        "steady_inference_calls": 455,
+        "reference_check_seconds": 0.0
+      },
+      "step": 77500,
+      "checkpoint": "/data/user/hzhao688/zhaohao/pro/rebot/runs/fruit_20261111/checkpoints/pi05_fruit_joints/fruit_20261111_rtc/77500",
+      "protocol_sha256": "c44be9a2fe902b240a2d0008a18f70b2609d4eb021d4a632575192af84e9328f",
+      "elapsed_seconds": 80.2219146899879,
+      "checked_at": "2026-11-13T00:58:02.415081+08:00",
+      "episode_bootstrap_ci95": [
+        0.036866286627112665,
+        0.048583706088504715
+      ]
+    },
+    {
+      "primary_joint_nmse": 0.04272845570768309,
+      "d0_joint_nmse": 0.0427284557076831,
+      "by_delay": {
+        "0": {
+          "joint_nmse": 0.0427284557076831,
+          "joint_mse": 0.005884692250814871,
+          "joint_mae": 0.05043795822934934,
+          "first_joint_nmse": 0.004849139743109329,
+          "gripper_mae": 0.038440571470657575,
+          "gripper_accuracy": 0.963623903508772,
+          "gripper_tp": 1147.7543859649122,
+          "gripper_positive": 1182.9473684210527,
+          "gripper_tn": 1878.0526315789473,
+          "gripper_negative": 1959.2631578947369,
+          "joint0_mse": 0.003911868016356859,
+          "joint1_mse": 0.007583923477570271,
+          "joint2_mse": 0.006571656858441306,
+          "joint3_mse": 0.006086660055489897,
+          "joint4_mse": 0.005393457444625977,
+          "joint5_mse": 0.005760587652404922,
+          "joint_rmse": 0.07671174780185151,
+          "gripper_positive_recall": 0.9702497478792194,
+          "gripper_negative_recall": 0.958550475474131,
+          "gripper_balanced_accuracy": 0.9644001116766752
+        }
+      },
+      "samples": 1216,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "delays": [
+        0
+      ],
+      "timing": {
+        "inference_seconds": 65.87463512457907,
+        "inference_calls": 456,
+        "steady_inference_seconds": 65.73105373093858,
+        "steady_inference_calls": 455,
+        "reference_check_seconds": 0.0
+      },
+      "step": 120000,
+      "checkpoint": "/data/user/hzhao688/zhaohao/pro/rebot/runs/fruit_20261111/checkpoints/pi05_fruit_joints/fruit_20261111_rtc/120000",
+      "protocol_sha256": "c44be9a2fe902b240a2d0008a18f70b2609d4eb021d4a632575192af84e9328f",
+      "elapsed_seconds": 80.10319071402773,
+      "checked_at": "2026-11-13T00:59:22.525946+08:00",
+      "episode_bootstrap_ci95": [
+        0.037041711118514405,
+        0.04871982250490084
+      ]
+    },
+    {
+      "primary_joint_nmse": 0.04290580627443116,
+      "d0_joint_nmse": 0.04290580627443116,
+      "by_delay": {
+        "0": {
+          "joint_nmse": 0.04290580627443116,
+          "joint_mse": 0.005954207581410495,
+          "joint_mae": 0.05090626339342203,
+          "first_joint_nmse": 0.00490712084531019,
+          "gripper_mae": 0.03848113928782438,
+          "gripper_accuracy": 0.9635526315789474,
+          "gripper_tp": 1146.4912280701753,
+          "gripper_positive": 1182.9473684210527,
+          "gripper_tn": 1879.0877192982457,
+          "gripper_negative": 1959.2631578947369,
+          "joint0_mse": 0.004063079779369248,
+          "joint1_mse": 0.007791776565192736,
+          "joint2_mse": 0.006756749283441881,
+          "joint3_mse": 0.006224543209213722,
+          "joint4_mse": 0.0053181776990234835,
+          "joint5_mse": 0.005570918952221904,
+          "joint_rmse": 0.07716351198209226,
+          "gripper_positive_recall": 0.9691819422198493,
+          "gripper_negative_recall": 0.9590787800641128,
+          "gripper_balanced_accuracy": 0.9641303611419811
+        }
+      },
+      "samples": 1216,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "delays": [
+        0
+      ],
+      "timing": {
+        "inference_seconds": 65.96277544135228,
+        "inference_calls": 456,
+        "steady_inference_seconds": 65.81796074518934,
+        "steady_inference_calls": 455,
+        "reference_check_seconds": 0.0
+      },
+      "step": 65000,
+      "checkpoint": "/data/user/hzhao688/zhaohao/pro/rebot/runs/fruit_20261111/checkpoints/pi05_fruit_joints/fruit_20261111_rtc/65000",
+      "protocol_sha256": "c44be9a2fe902b240a2d0008a18f70b2609d4eb021d4a632575192af84e9328f",
+      "elapsed_seconds": 79.49452218506485,
+      "checked_at": "2026-11-13T00:55:22.766438+08:00",
+      "episode_bootstrap_ci95": [
+        0.03726439151133054,
+        0.04887778060441578
+      ]
+    },
+    {
+      "primary_joint_nmse": 0.04636802262988797,
+      "d0_joint_nmse": 0.04636802262988797,
+      "by_delay": {
+        "0": {
+          "joint_nmse": 0.04636802262988797,
+          "joint_mse": 0.006601424560806615,
+          "joint_mae": 0.05422773779171059,
+          "first_joint_nmse": 0.005564398880694701,
+          "gripper_mae": 0.0422736351177742,
+          "gripper_accuracy": 0.9597313596491227,
+          "gripper_tp": 1135.0877192982457,
+          "gripper_positive": 1182.9473684210527,
+          "gripper_tn": 1878.2631578947369,
+          "gripper_negative": 1959.2631578947369,
+          "joint0_mse": 0.00494622933210969,
+          "joint1_mse": 0.008827080622807392,
+          "joint2_mse": 0.007697066320440949,
+          "joint3_mse": 0.006098548740733855,
+          "joint4_mse": 0.00594376754057561,
+          "joint5_mse": 0.0060958548081722,
+          "joint_rmse": 0.08124915113899107,
+          "gripper_positive_recall": 0.9595420300172035,
+          "gripper_negative_recall": 0.9586579272551442,
+          "gripper_balanced_accuracy": 0.9590999786361738
+        }
+      },
+      "samples": 1216,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "delays": [
+        0
+      ],
+      "timing": {
+        "inference_seconds": 103.03230759268627,
+        "inference_calls": 456,
+        "steady_inference_seconds": 65.62826423579827,
+        "steady_inference_calls": 455,
+        "reference_check_seconds": 0.0
+      },
+      "step": 15000,
+      "checkpoint": "/data/user/hzhao688/zhaohao/pro/rebot/runs/fruit_20261111/checkpoints/pi05_fruit_joints/fruit_20261111_rtc/15000",
+      "protocol_sha256": "c44be9a2fe902b240a2d0008a18f70b2609d4eb021d4a632575192af84e9328f",
+      "elapsed_seconds": 116.23804101999849,
+      "checked_at": "2026-11-13T00:54:03.262655+08:00",
+      "episode_bootstrap_ci95": [
+        0.04030710293522291,
+        0.053050545656187595
+      ]
+    }
+  ],
+  "scope": "Post-review matched d0 selection, separate from original multi-delay selection. Bootstrap is descriptive after checkpoint selection."
+}

@@ -1,0 +1,22 @@
+{
+  "name": "fruit_joints",
+  "state_dim": 7,
+  "action_dim": 7,
+  "control_hz": 30,
+  "cameras": {
+    "base_0_rgb": "obs/images/base_camera",
+    "left_wrist_0_rgb": "obs/images/wrist_camera"
+  },
+  "delta_state_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    null
+  ],
+  "state_key": "obs/joints/qpos",
+  "action_key": "action/joints/qpos",
+  "default_prompt": "pick fruits and put them in the basket"
+}

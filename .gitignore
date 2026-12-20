@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------------
+# 运行数据（体积大、可重建，不进版本库）
+# ---------------------------------------------------------------------------
+/datasets/
+/captures/
+/logs/
+/checkpoints/
+/xr_teleop/datasets
+xr_teleop/rebot_b601_teleop/captures/
+*.h5
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---------------------------------------------------------------------------
+# 第三方代码 / 归档（各自带独立 .git，不重复纳入）
+#   - reBotArm_control_py            官方控制库（upstream 克隆）
+#   - XRoboToolkit-Teleop-Sample    官方示例（只读引用）
+#   - _archive/lerobot              暂存的 LeRobot 主框架
+#   - xr_toolkit/                   PC 服务 .deb 安装包（110 MB）
+# ---------------------------------------------------------------------------
+/reBotArm_control_py/
+/_archive/
+/xr_teleop/XRoboToolkit-Teleop-Sample-Python/
+/xr_teleop/xr_toolkit/
+
+# ---------------------------------------------------------------------------
+# 官方参考资料（可从官方地址重新下载，68 MB）
+# ---------------------------------------------------------------------------
+/docs/
+
+# ---------------------------------------------------------------------------
+# 编辑器 / 系统
+# ---------------------------------------------------------------------------
+.DS_Store
+
+/.agents/
+/.claude/
+/.codex/
+/.vscode/
+/deploy/clients/wheelhouse_py310/
+/deploy/code/openpi/third_party/
+/deploy/runtime/
+/deploy/var/
+/skills/
+/xr_teleop/rebot_b601_teleop/logs/*
+!/xr_teleop/rebot_b601_teleop/logs/gravity_ff_bake.json
+!/xr_teleop/rebot_b601_teleop/logs/gravity_ff_fit.json
+!/xr_teleop/rebot_b601_teleop/logs/gripper_calib.json
+/xr_teleop/rebot_b601_teleop/profiles/*
+!/xr_teleop/rebot_b601_teleop/profiles/accepted_20261111_pico_formal/
+!/xr_teleop/rebot_b601_teleop/profiles/accepted_20261111_pico_v5/
+!/xr_teleop/rebot_b601_teleop/profiles/runtime_20261111_formal_compat/
+.env
+.env.*
+*.log
+*.mp4
+*.mov
+*.hdf5
+*.safetensors
+*.bak_before_*
+_original_meshes/

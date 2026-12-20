@@ -1,0 +1,41 @@
+{
+  "robot": {
+    "name": "example_robot",
+    "state_dim": 7,
+    "action_dim": 7,
+    "control_hz": 20,
+    "cameras": {
+      "base_0_rgb": "observation.images.front",
+      "left_wrist_0_rgb": "observation.images.wrist"
+    },
+    "delta_state_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      null
+    ],
+    "state_key": "observation.state",
+    "action_key": "action",
+    "default_prompt": "perform the demonstration task"
+  },
+  "model": {
+    "action_dim": 32,
+    "action_horizon": 50,
+    "max_token_len": 200,
+    "dtype": "bfloat16",
+    "paligemma_variant": "gemma_2b",
+    "action_expert_variant": "gemma_300m",
+    "pi05": true,
+    "discrete_state_input": true,
+    "rtc_max_delay": 10,
+    "rtc_action_dim": 7,
+    "pytorch_compile_mode": "max-autotune"
+  },
+  "dataset": null,
+  "base_params_exist": true,
+  "norm_assets": "/data/user/hzhao688/zhaohao/pro/rebot/openpi/assets/pi05_rtc_example_robot/example_robot",
+  "delay_coverage_seconds": 0.5
+}

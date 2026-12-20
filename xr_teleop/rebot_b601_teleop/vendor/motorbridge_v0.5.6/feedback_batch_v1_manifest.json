@@ -1,0 +1,39 @@
+{
+  "upstream_commit": "c652ce420e7da1008fa1864cc7f47d7d7c57fdb6",
+  "upstream_tag": "v0.5.6",
+  "protocol": "damiao_feedback_batch_v1",
+  "hardware_validated": false,
+  "installed_sdk_changed": false,
+  "patch_sha256": "e03938f1930a824ac8d7d91482dcb101bc8b24736544b8ef08cfdb6767c7e1d4",
+  "library": "xr_teleop/rebot_b601_teleop/vendor/motorbridge_v0.5.6/candidate/libmotor_abi.so",
+  "library_sha256": "986f8c5ce730ac9d0f71bdd4c84851c65699daea67e3571b299eab9143a81f01",
+  "native_tests_passed": 57,
+  "native_test_counts": [
+    4,
+    24,
+    29,
+    0,
+    0
+  ],
+  "source_diff_includes_new_ffi_file": true,
+  "clock": "host decoder cache updates; not motor hardware sample timestamps",
+  "deadline": "One logical budget includes requests, lock acquisition and waiting. Scheduling/writes may exceed it; overruns cannot return complete.",
+  "caveat": "Decoder freshness cannot identify earlier USB/adaptor buffering or correlate a reply with a unique motor sample epoch.",
+  "build_command": "cargo build --locked -p motor_abi --release",
+  "source_files": {
+    "motor_abi/Cargo.toml": "7fe5cd92fcb34ee63a8354c3f2dbd4843d1a7bd301260e00f6196ca73366cb65",
+    "motor_abi/src/feedback_batch_ffi.rs": "370fdf3b48690762e3b1028eec87fce68554f4ff575dc49da23844cb660deab7",
+    "motor_abi/src/lib.rs": "099bf903ab03c90a2dc6ae0f36b44f3a074f12d9082a2c66ff33159794d013c8",
+    "motor_core/src/controller.rs": "f39e1f39f55da0e916a001f351f1a47d12d3a3c86ae29acc9d6b46fac2cc5e21",
+    "motor_core/src/vendor_controller.rs": "3f84ea603b90095354308060ac230d2f23a71bcb8a487b5195315ca3bd00e737",
+    "motor_vendors/damiao/src/controller.rs": "1e85fa4b4ac9f786bf78e04dccbcf72ab147c8edc1301df63ea63d588e22c99c",
+    "motor_vendors/damiao/src/lib.rs": "d5f1b6c4461f7f14fafa44f830f652ccd7710a9d39a5ddec446b0dbe121868b3",
+    "motor_vendors/damiao/src/motor.rs": "bab6226ae19e24c0e9aef4dcabb8474c4163723f2cb411c749611024a471a0a5"
+  },
+  "clean_patch_apply_reproduces_current_sources": true,
+  "upstream_cargo_lock_sha256": "82ee1aff0e629f6eb6953f5885e4dce8ae965efc171b4adb4a3f9902ea6d20eb",
+  "patch_application": "Apply feedback_batch_v1.patch alone to the upstream fixed commit; it includes ordered_feedback.patch and must not be stacked on it.",
+  "python_feedback_tests_passed": 22,
+  "project_offline_suites_passed": 31,
+  "selected_automatically": false
+}

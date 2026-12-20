@@ -1,0 +1,258 @@
+{
+  "reference_episode": "/home/fsh/zhaohao/rebotarm/xr_teleop/datasets/session_20261111_020505/ep_0000.h5",
+  "scale": 0.8,
+  "control_rate_hz": 50.0,
+  "arm": {
+    "kp": [
+      33.0,
+      33.0,
+      33.0,
+      33.0,
+      33.0,
+      33.0
+    ],
+    "kd_requested": [
+      20.0,
+      20.0,
+      20.0,
+      2.0,
+      2.0,
+      2.0
+    ],
+    "kd_protocol_effective": [
+      5.0,
+      5.0,
+      5.0,
+      2.0,
+      2.0,
+      2.0
+    ],
+    "ki": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vmax_rad_s": [
+      0.7,
+      0.7,
+      0.7,
+      0.6,
+      0.6,
+      0.6
+    ],
+    "amax_rad_s2": [
+      2.0,
+      2.0,
+      2.0,
+      1.25,
+      1.25,
+      1.25
+    ],
+    "jmax_rad_s3": [
+      100.0,
+      100.0,
+      100.0,
+      50.0,
+      50.0,
+      50.0
+    ],
+    "omega_retained": 7.5
+  },
+  "reference": {
+    "synchronization": "time",
+    "target_filter_tau_s": [
+      0.02,
+      0.2
+    ],
+    "velocity_source": "endpoint",
+    "task_direction_guard": true
+  },
+  "normal_release": "finish_last_consumed_action",
+  "explicit_stop": "supported_hold",
+  "gravity": {
+    "mask": [
+      0,
+      1,
+      1,
+      1,
+      0,
+      0
+    ],
+    "startup_rate_nm_s": 2.0,
+    "minimum_startup_s": 1.0,
+    "model": {
+      "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/accepted_20261110_dual_camera/models/nominal_candidate.json",
+      "sha256": "14b7a6beeec6bde2d083cf284b298bd40f72d6b47ce4cc82bcd147363198b13f"
+    }
+  },
+  "inertial_feedforward": {
+    "gain": 0.7,
+    "torque_limits_nm": [
+      1.5,
+      1.5,
+      1.5,
+      0.3,
+      0.3,
+      0.3
+    ],
+    "includes_gravity": false
+  },
+  "motion_friction": {
+    "schema": "identified_execution_friction_v5",
+    "urdf_sha256": "2d999e38aaeb73585f304e6bc01855f2c4926f3fbac328b4ef4aaa5f09fc612f",
+    "coulomb_nm": [
+      0.0,
+      2.39,
+      1.74,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "coverage": 0.6,
+    "rate_nm_s": 12.0,
+    "transfer_rate_nm_s": 4.0,
+    "eps_v": 0.02,
+    "validated_for_hardware": false,
+    "rate_policy": "execution_mixed",
+    "execution_axes": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ],
+    "execution_coverage": 1.0,
+    "execution_rate_nm_s": 12.0,
+    "breakaway_extra_nm": 0.76,
+    "breakaway_velocity_rad_s": 0.05,
+    "directional_guard": true,
+    "provenance": {
+      "parent_model": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/accepted_20261110_dual_camera/models/friction_candidate_conservative.json",
+      "parent_sha256": "f66b86ef5b14c146bccda650204f697ed6a838e9c05634c0572ab18f29870f3e",
+      "training_episode": "session_20261110_220047/ep_0000.h5",
+      "held_out_episodes": [
+        "ep_0001.h5",
+        "ep_0002.h5"
+      ],
+      "kinetic_fit_j3_nm": 1.7301657,
+      "local_effective_static_resistance_nm": 2.75,
+      "physical_parameters_uniquely_identified": false,
+      "scope": "J3 reference-only moving force and consistent inward guards. Independent budgeted velocity feedback and bounded equilibrium unloading. No unique physical parameter identification.",
+      "evidence": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/logs/j3_execution_optimization_20261110",
+      "guard_repair_parent_sha256": "bcfb1b8b6826f2282b0286a6dcb05753a0cfa701e9007193a0de44c3b9fa6593",
+      "guard_repair_evidence": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/logs/session_20261110_232507_review/guard_repair_audit.json",
+      "current_batch_evidence": "logs/session_20261110_232507_review/coordinated_plant_validation.json"
+    },
+    "source_episode": "session_20261110_220047/ep_0000.h5",
+    "limitations": [
+      "Hardware unvalidated. Model parameters describe a conditional local effective plant, not uniquely identified motor or transmission properties.",
+      "Coverage1.0, buildup12Nm/s and reference-speed-decaying boost0.76Nm are bounded design choices; effective static resistance2.5Nm is not installed as a motor threshold.",
+      "J2 retains its existing friction law. V1-V4 files remain unchanged and opt-in V5 is required for coordination.",
+      "Moving friction has zero measured-velocity gain. Position feedback from static friction and equilibrium unloading must be included in closed-loop stability screening.",
+      "Gravity, inertia, Kp/Kd/Ki, position trajectories, motion limits, gripper and recording schema retain their existing settings."
+    ],
+    "extra_assist_gate": "reference_velocity",
+    "velocity_match_restores_legacy_friction": false
+  },
+  "legacy_friction": {
+    "coulomb_nm": [
+      1.0,
+      1.6,
+      1.5,
+      0.55,
+      0.5,
+      0.35
+    ],
+    "ke": 0.25,
+    "kv": 0.3,
+    "eps_error_rad": 0.017,
+    "eps_velocity_rad_s": 0.02,
+    "static_rate_nm_s": 0.5,
+    "dynamic_rate_nm_s": 4.0
+  },
+  "task_velocity_feedback": {
+    "damping_Ns_m": 120.0,
+    "host_step_fraction": 0.25,
+    "native_damping_fraction": 0.8,
+    "torque_limit_nm": 2.0,
+    "velocity_tau_s": 0.02
+  },
+  "equilibrium_motion": {
+    "preload_limit_nm": 1.74,
+    "rate_nm_s": 8.0,
+    "eps_velocity_rad_s": 0.02,
+    "quiet_s": 0.2,
+    "retirement_source": "measured",
+    "stiffness_fraction": 0.25
+  },
+  "gripper": {
+    "GRIPPER_OPEN_RAD": -1.7629890441894531,
+    "GRIPPER_CLOSED_RAD": 4.168573379516602,
+    "GRIPPER_OPEN_GUARD_RAD": 0.02,
+    "GRIPPER_COMMAND_MIN_RAD": -1.742989044189453,
+    "GRIPPER_COMMAND_MAX_RAD": 4.168573379516602,
+    "GRIPPER_MIT_KP": 20.0,
+    "GRIPPER_MIT_KD": 1.5,
+    "GRIPPER_MIT_KI": 0.0,
+    "GRIPPER_VMAX": 4.5,
+    "GRIPPER_AMAX": 400.0,
+    "GRIPPER_JMAX": 8000.0,
+    "GRIPPER_TMAX": 10.0,
+    "GRIPPER_MAX_CLAMP_TORQUE": 0.7,
+    "GRIPPER_CONTACT_TAU": 0.5,
+    "GRIPPER_CONTACT_DEBOUNCE_S": 0.02,
+    "GRIPPER_CONTACT_TORQUE": 0.6
+  },
+  "feedback": {
+    "timeout_ms": 8.0,
+    "total_timeout_ms": 12.0,
+    "skew_ms": 4.0,
+    "state_interpolation": false
+  },
+  "recording": {
+    "trigger_camera": "412622270826",
+    "cameras": [
+      {
+        "serial": "233722070853",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "mount": "base",
+        "rotate": 0
+      },
+      {
+        "serial": "412622270826",
+        "width": 848,
+        "height": 480,
+        "fps": 30,
+        "mount": "wrist",
+        "rotate": 180
+      }
+    ],
+    "base_may_be_reused": true,
+    "exposure_difference_gate": false,
+    "h5_datasets": [
+      "t_mono_ns",
+      "obs/joints/qpos",
+      "obs/joints/qvel",
+      "obs/joints/qtau",
+      "obs/eef",
+      "action/joints/qpos",
+      "action/eef",
+      "obs/images/base_camera",
+      "obs/images/wrist_camera"
+    ],
+    "timestep": "actual_wrist_host_monotonic_ns",
+    "gripper_binary": [
+      0,
+      1
+    ],
+    "gripper_velocity_torque_padding": 0,
+    "publication": "B starts.tmp; B confirms.h5 only after writer closure",
+    "save_regardless_of_follow_button": true
+  }
+}

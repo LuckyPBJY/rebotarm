@@ -1,0 +1,139 @@
+diff --git a/motor_core/src/controller.rs b/motor_core/src/controller.rs
+index 2edc14e..9e6e6e9 100644
+--- a/motor_core/src/controller.rs
++++ b/motor_core/src/controller.rs
+@@ -194,15 +194,18 @@ impl CoreController {
+         let handle = thread::spawn(move || {
+             let idle_sleep = Duration::from_micros(200);
+             while active.load(Ordering::Acquire) {
+-                let recv_result = {
+-                    match recv_lock.lock() {
+-                        Ok(_guard) => bus.recv(Duration::from_millis(0)),
+-                        Err(_) => {
+-                            active.store(false, Ordering::Release);
+-                            return;
+-                        }
++                // Receiving and publishing form one ordered transaction.
++                // Manual polling uses this same lock through device processing;
++                // releasing it after recv would allow a newer manual frame to
++                // be published before this older background frame.
++                let recv_guard = match recv_lock.lock() {
++                    Ok(guard) => guard,
++                    Err(_) => {
++                        active.store(false, Ordering::Release);
++                        return;
+                     }
+                 };
++                let recv_result = bus.recv(Duration::from_millis(0));
+                 match recv_result {
+                     Ok(Some(frame)) => {
+                         if frame.is_rx {
+@@ -233,10 +236,12 @@ impl CoreController {
+                     }
+                     Ok(None) => {
+                         // Idle path: queue is empty, briefly yield CPU.
++                        drop(recv_guard);
+                         std::thread::sleep(idle_sleep);
+                     }
+                     Err(_) => {
+                         // Keep worker alive on transient bus errors so upper layers remain stable.
++                        drop(recv_guard);
+                         std::thread::sleep(idle_sleep);
+                     }
+                 }
+@@ -509,4 +514,95 @@ mod tests {
+ 
+         assert_eq!(Arc::strong_count(&bus), 1);
+     }
++
++    #[test]
++    fn background_and_manual_poll_preserve_frame_update_order() {
++        use std::sync::{mpsc, Condvar};
++        struct OrderedDevice {
++            last: AtomicUsize,
++            entered: mpsc::Sender<()>,
++            committed: mpsc::Sender<usize>,
++            release: (Mutex<bool>, Condvar),
++        }
++        impl MotorDevice for OrderedDevice {
++            fn vendor(&self) -> &'static str {
++                "fake"
++            }
++            fn model(&self) -> &str {
++                "ordered-fake"
++            }
++            fn motor_id(&self) -> u16 {
++                1
++            }
++            fn feedback_id(&self) -> u16 {
++                0x11
++            }
++            fn enable(&self) -> Result<()> {
++                Ok(())
++            }
++            fn disable(&self) -> Result<()> {
++                Ok(())
++            }
++            fn accepts_frame(&self, frame: &CanFrame) -> bool {
++                frame.arbitration_id == 0x11
++            }
++            fn process_feedback_frame(&self, frame: CanFrame) -> Result<()> {
++                let serial = usize::from(frame.data[0]);
++                if serial == 1 {
++                    self.entered.send(()).expect("announce older frame");
++                    let (lock, signal) = &self.release;
++                    let mut released = lock.lock().expect("release lock");
++                    while !*released {
++                        released = signal.wait(released).expect("wait for release");
++                    }
++                }
++                self.last.store(serial, Ordering::SeqCst);
++                self.committed.send(serial).expect("commit notification");
++                Ok(())
++            }
++        }
++        let bus = Arc::new(MockBus::new());
++        let ctrl = Arc::new(CoreController::new(bus.clone()));
++        let (entered_tx, entered_rx) = mpsc::channel();
++        let (committed_tx, committed_rx) = mpsc::channel();
++        let device = Arc::new(OrderedDevice {
++            last: AtomicUsize::new(0),
++            entered: entered_tx,
++            committed: committed_tx,
++            release: (Mutex::new(false), Condvar::new()),
++        });
++        ctrl.add_device(device.clone()).expect("add");
++        let mut old = rx_frame(0x11);
++        old.data[0] = 1;
++        bus.push_rx(old);
++        entered_rx
++            .recv_timeout(Duration::from_secs(1))
++            .expect("worker reached older frame");
++        let mut new = rx_frame(0x11);
++        new.data[0] = 2;
++        bus.push_rx(new);
++        let manual_ctrl = ctrl.clone();
++        let manual = thread::spawn(move || manual_ctrl.poll_feedback_once().expect("manual poll"));
++        // The buggy worker releases recv_lock before committing frame1, so
++        // manual polling can commit frame2 while the worker is paused.
++        let before_release = committed_rx.recv_timeout(Duration::from_millis(50)).ok();
++        *device.release.0.lock().expect("release") = true;
++        device.release.1.notify_all();
++        let mut order = before_release.into_iter().collect::<Vec<_>>();
++        while order.len() < 2 {
++            order.push(
++                committed_rx
++                    .recv_timeout(Duration::from_secs(1))
++                    .expect("both frames committed"),
++            );
++        }
++        manual.join().expect("manual join");
++        ctrl.close_bus().expect("close");
++        assert_eq!(
++            order,
++            vec![1, 2],
++            "new feedback must not be overwritten by an older frame"
++        );
++        assert_eq!(device.last.load(Ordering::SeqCst), 2);
++    }
+ }

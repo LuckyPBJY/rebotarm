@@ -1,0 +1,1052 @@
+diff --git a/motor_abi/Cargo.toml b/motor_abi/Cargo.toml
+index 4e37469..38db7bc 100644
+--- a/motor_abi/Cargo.toml
++++ b/motor_abi/Cargo.toml
+@@ -18,3 +18,6 @@ motor_vendor_hexfellow = { path = "../motor_vendors/hexfellow" }
+ motor_vendor_hightorque = { path = "../motor_vendors/hightorque" }
+ motor_vendor_myactuator = { path = "../motor_vendors/myactuator" }
+ motor_vendor_robstride = { path = "../motor_vendors/robstride" }
++
++[dev-dependencies]
++motor_core = { path = "../motor_core", features = ["test-support"] }
+diff --git a/motor_abi/src/feedback_batch_ffi.rs b/motor_abi/src/feedback_batch_ffi.rs
+new file mode 100644
+index 0000000..9a3dfc6
+--- /dev/null
++++ b/motor_abi/src/feedback_batch_ffi.rs
+@@ -0,0 +1,353 @@
++use super::*;
++use std::time::Instant;
++
++#[repr(C)]
++pub struct FeedbackProvenanceV1 {
++    pub update_sequence: u64,
++    pub decoded_age_ns: u64,
++}
++
++#[repr(C)]
++pub struct FeedbackBatchV1 {
++    pub status: u32,
++    pub count: u32,
++    pub requested_mask: u64,
++    pub request_error_mask: u64,
++    pub fresh_mask: u64,
++    pub elapsed_ns: u64,
++    pub capture_offset_ns: u64,
++}
++
++/// Additive ABI: legacy MotorState and motor_handle_get_state stay unchanged.
++/// rc0 means a valid call, NOT fresh data: inspect out_batch.status and masks.
++/// Ages are host decoder/cache ages, not motor hardware sample timestamps.
++#[unsafe(no_mangle)]
++pub extern "C" fn motor_controller_read_damiao_feedback_v1(
++    controller: *mut MotorController,
++    ids: *const u16,
++    count: u32,
++    timeout_us: u32,
++    maximum_skew_us: u32,
++    out_states: *mut MotorState,
++    out_provenance: *mut FeedbackProvenanceV1,
++    out_batch: *mut FeedbackBatchV1,
++) -> i32 {
++    if controller.is_null()
++        || ids.is_null()
++        || out_states.is_null()
++        || out_provenance.is_null()
++        || out_batch.is_null()
++        || count == 0
++        || count > 64
++        || timeout_us == 0
++        || timeout_us > 1_000_000
++        || maximum_skew_us == 0
++        || maximum_skew_us > timeout_us
++    {
++        set_last_error("invalid feedback batch pointers, count or budget");
++        return -1;
++    }
++    let started = Instant::now();
++    let deadline = started + Duration::from_micros(u64::from(timeout_us));
++    let ids = unsafe { std::slice::from_raw_parts(ids, count as usize) };
++    let states = unsafe { std::slice::from_raw_parts_mut(out_states, count as usize) };
++    let provenance = unsafe { std::slice::from_raw_parts_mut(out_provenance, count as usize) };
++    let inner = loop {
++        match unsafe { &*controller }.inner.try_lock() {
++            Ok(value) => break value,
++            Err(std::sync::TryLockError::Poisoned(_)) => {
++                set_last_error("controller lock poisoned");
++                return -1;
++            }
++            Err(std::sync::TryLockError::WouldBlock) => {
++                if Instant::now() >= deadline {
++                    for (s, p) in states.iter_mut().zip(provenance.iter_mut()) {
++                        *s = MotorState::default();
++                        *p = FeedbackProvenanceV1 {
++                            update_sequence: 0,
++                            decoded_age_ns: u64::MAX,
++                        };
++                    }
++                    unsafe {
++                        *out_batch = FeedbackBatchV1 {
++                            status: 1,
++                            count,
++                            requested_mask: 0,
++                            request_error_mask: 0,
++                            fresh_mask: 0,
++                            elapsed_ns: started.elapsed().as_nanos() as u64,
++                            capture_offset_ns: 0,
++                        };
++                    }
++                    return 0;
++                }
++                std::thread::sleep(
++                    Duration::from_micros(50)
++                        .min(deadline.saturating_duration_since(Instant::now())),
++                );
++            }
++        }
++    };
++    let remaining = deadline.saturating_duration_since(Instant::now());
++    if remaining.is_zero() {
++        // Reuse the timeout result path above without acquiring another lock.
++        for (s, p) in states.iter_mut().zip(provenance.iter_mut()) {
++            *s = MotorState::default();
++            *p = FeedbackProvenanceV1 {
++                update_sequence: 0,
++                decoded_age_ns: u64::MAX,
++            };
++        }
++        unsafe {
++            *out_batch = FeedbackBatchV1 {
++                status: 1,
++                count,
++                requested_mask: 0,
++                request_error_mask: 0,
++                fresh_mask: 0,
++                elapsed_ns: started.elapsed().as_nanos() as u64,
++                capture_offset_ns: 0,
++            };
++        }
++        return 0;
++    }
++    let result = match &*inner {
++        ControllerInner::Damiao(ctrl) => ctrl.read_feedback_batch(
++            ids,
++            remaining,
++            Duration::from_micros(u64::from(maximum_skew_us)).min(remaining),
++        ),
++        _ => {
++            set_last_error("feedback batch v1 requires an already-bound Damiao controller");
++            return -1;
++        }
++    };
++    let batch = match result {
++        Ok(value) => value,
++        Err(error) => {
++            set_last_error(error.to_string());
++            return -1;
++        }
++    };
++    for (j, sample) in batch.samples.iter().enumerate() {
++        if let Some(s) = sample {
++            let v = s.state;
++            states[j] = MotorState {
++                has_value: 1,
++                can_id: v.can_id,
++                arbitration_id: v.arbitration_id,
++                status_code: v.status_code,
++                pos: v.pos,
++                vel: v.vel,
++                torq: v.torq,
++                t_mos: v.t_mos,
++                t_rotor: v.t_rotor,
++            };
++            provenance[j] = FeedbackProvenanceV1 {
++                update_sequence: s.sequence,
++                decoded_age_ns: batch
++                    .captured_at
++                    .saturating_duration_since(s.decoded_at)
++                    .as_nanos()
++                    .min(u128::from(u64::MAX)) as u64,
++            };
++        } else {
++            states[j] = MotorState::default();
++            provenance[j] = FeedbackProvenanceV1 {
++                update_sequence: 0,
++                decoded_age_ns: u64::MAX,
++            };
++        }
++    }
++    unsafe {
++        *out_batch = FeedbackBatchV1 {
++            status: batch.status,
++            count,
++            requested_mask: batch.requested_mask,
++            request_error_mask: batch.request_error_mask,
++            fresh_mask: batch.fresh_mask,
++            elapsed_ns: batch.elapsed.as_nanos().min(u128::from(u64::MAX)) as u64,
++            capture_offset_ns: batch
++                .captured_at
++                .saturating_duration_since(started)
++                .as_nanos()
++                .min(u128::from(u64::MAX)) as u64,
++        };
++    }
++    // Include FFI-side controller acquisition and output conversion too.
++    let total = started.elapsed();
++    unsafe {
++        (*out_batch).elapsed_ns = total.as_nanos().min(u128::from(u64::MAX)) as u64;
++        if total >= Duration::from_micros(u64::from(timeout_us)) && (*out_batch).status == 0 {
++            (*out_batch).status = 1;
++        }
++    }
++    0
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use motor_core::test_support::MockBus;
++    use std::mem::size_of;
++
++    fn buffers() -> ([MotorState; 2], [FeedbackProvenanceV1; 2], FeedbackBatchV1) {
++        (
++            [MotorState::default(), MotorState::default()],
++            [
++                FeedbackProvenanceV1 {
++                    update_sequence: 0,
++                    decoded_age_ns: 0,
++                },
++                FeedbackProvenanceV1 {
++                    update_sequence: 0,
++                    decoded_age_ns: 0,
++                },
++            ],
++            FeedbackBatchV1 {
++                status: 99,
++                count: 0,
++                requested_mask: 0,
++                request_error_mask: 0,
++                fresh_mask: 0,
++                elapsed_ns: 0,
++                capture_offset_ns: 0,
++            },
++        )
++    }
++    #[test]
++    fn additive_layout_preserves_old_motor_state_and_uses_explicit_unknown_age() {
++        assert_eq!(size_of::<MotorState>(), 36);
++        assert_eq!(size_of::<FeedbackProvenanceV1>(), 16);
++        assert_eq!(size_of::<FeedbackBatchV1>(), 48);
++        let bus = Arc::new(MockBus::new());
++        let ctrl = DamiaoController::new(bus.clone());
++        ctrl.add_motor(1, 0x11, "4340P").unwrap();
++        ctrl.add_motor(2, 0x12, "4340P").unwrap();
++        let mut owner = MotorController {
++            inner: Mutex::new(ControllerInner::Damiao(ctrl)),
++        };
++        let (mut states, mut meta, mut batch) = buffers();
++        let rc = motor_controller_read_damiao_feedback_v1(
++            &mut owner,
++            [1u16, 2].as_ptr(),
++            2,
++            2000,
++            1000,
++            states.as_mut_ptr(),
++            meta.as_mut_ptr(),
++            &mut batch,
++        );
++        assert_eq!(rc, 0);
++        assert_eq!(batch.status, 1);
++        assert_eq!(batch.count, 2);
++        assert_eq!(batch.requested_mask, 3);
++        assert_eq!(batch.fresh_mask, 0);
++        assert!(states.iter().all(|s| s.has_value == 0));
++        assert!(meta
++            .iter()
++            .all(|m| m.decoded_age_ns == u64::MAX && m.update_sequence == 0));
++        assert_eq!(bus.sent.lock().unwrap().len(), 2);
++    }
++    #[test]
++    fn null_pointers_and_invalid_budgets_reject_before_any_request() {
++        let (mut states, mut meta, mut batch) = buffers();
++        assert_eq!(
++            motor_controller_read_damiao_feedback_v1(
++                ptr::null_mut(),
++                [1u16, 2].as_ptr(),
++                2,
++                2000,
++                1000,
++                states.as_mut_ptr(),
++                meta.as_mut_ptr(),
++                &mut batch
++            ),
++            -1
++        );
++        assert_eq!(batch.status, 99);
++    }
++    #[test]
++    fn ffi_controller_lock_wait_is_part_of_the_deadline() {
++        let bus = Arc::new(MockBus::new());
++        let ctrl = DamiaoController::new(bus.clone());
++        ctrl.add_motor(1, 0x11, "4340P").unwrap();
++        let mut owner = MotorController {
++            inner: Mutex::new(ControllerInner::Damiao(ctrl)),
++        };
++        let ptr = &mut owner as *mut MotorController;
++        let held = owner.inner.lock().unwrap();
++        let (mut states, mut meta, mut batch) = buffers();
++        let start = Instant::now();
++        let rc = motor_controller_read_damiao_feedback_v1(
++            ptr,
++            [1u16, 2].as_ptr(),
++            2,
++            2000,
++            1000,
++            states.as_mut_ptr(),
++            meta.as_mut_ptr(),
++            &mut batch,
++        );
++        assert_eq!(rc, 0);
++        assert_eq!(batch.status, 1);
++        assert_eq!(batch.requested_mask, 0);
++        assert!(start.elapsed() < Duration::from_millis(100));
++        assert!(bus.sent.lock().unwrap().is_empty());
++        drop(held);
++    }
++    #[test]
++    fn complete_ffi_batch_preserves_order_sequence_and_one_capture_clock() {
++        use motor_core::bus::CanFrame;
++        struct Reply(MockBus);
++        impl CanBus for Reply {
++            fn send(&self, f: CanFrame) -> motor_core::error::Result<()> {
++                self.0.send(f)?;
++                let id = f.data[0];
++                self.0.push_rx(CanFrame {
++                    arbitration_id: u32::from(0x10 + id),
++                    data: [id, 0x80, 0, 0x80, 0x08, 0, 30, 31],
++                    dlc: 8,
++                    is_extended: false,
++                    is_rx: true,
++                });
++                Ok(())
++            }
++            fn recv(&self, t: Duration) -> motor_core::error::Result<Option<CanFrame>> {
++                self.0.recv(t)
++            }
++            fn shutdown(&self) -> motor_core::error::Result<()> {
++                self.0.shutdown()
++            }
++        }
++        let bus = Arc::new(Reply(MockBus::new()));
++        let ctrl = DamiaoController::new(bus);
++        ctrl.add_motor(1, 0x11, "4340P").unwrap();
++        ctrl.add_motor(2, 0x12, "4340P").unwrap();
++        let mut owner = MotorController {
++            inner: Mutex::new(ControllerInner::Damiao(ctrl)),
++        };
++        let (mut states, mut meta, mut batch) = buffers();
++        assert_eq!(
++            motor_controller_read_damiao_feedback_v1(
++                &mut owner,
++                [2u16, 1].as_ptr(),
++                2,
++                30_000,
++                20_000,
++                states.as_mut_ptr(),
++                meta.as_mut_ptr(),
++                &mut batch
++            ),
++            0
++        );
++        assert_eq!(batch.status, 0);
++        assert_eq!(batch.fresh_mask, 3);
++        assert_eq!(states[0].can_id, 2);
++        assert_eq!(states[1].can_id, 1);
++        assert!(meta
++            .iter()
++            .all(|m| m.update_sequence == 1 && m.decoded_age_ns <= batch.capture_offset_ns));
++        assert!(batch.capture_offset_ns <= batch.elapsed_ns);
++    }
++}
+diff --git a/motor_abi/src/lib.rs b/motor_abi/src/lib.rs
+index 5e66507..5d4b1c1 100644
+--- a/motor_abi/src/lib.rs
++++ b/motor_abi/src/lib.rs
+@@ -35,6 +35,7 @@ const ABI_CAPABILITIES: &str = r#"{
+   "vendors": ["damiao", "robstride", "myactuator", "hexfellow", "hightorque"],
+   "features": {
+     "state_cache": true,
++    "damiao_feedback_batch_v1": {"decoder_sequence": true, "common_snapshot_cutoff": true, "hardware_sample_timestamp": false, "capture_offset_relative_to_ffi_start": true, "state_size_bytes": 36, "provenance_size_bytes": 16, "batch_size_bytes": 48},
+     "controller_lifecycle": ["shutdown", "close_bus", "poll_feedback_once", "enable_all", "disable_all"],
+     "control_modes": ["mit", "pos-vel", "vel", "force-pos", "robstride-pos-vel-pp", "robstride-pos-vel-csp"],
+     "damiao": ["dm-serial", "dm-device", "register_u32", "register_f32", "param_u32", "param_f32", "set_can_timeout_ms"],
+@@ -293,6 +294,7 @@ ensure_controller!(
+ 
+ mod controller_add_motor_ffi;
+ mod controller_lifecycle_ffi;
++mod feedback_batch_ffi;
+ mod motor_control_ffi;
+ mod motor_lifecycle_ffi;
+ mod motor_register_ffi;
+diff --git a/motor_core/src/controller.rs b/motor_core/src/controller.rs
+index 2edc14e..80ee759 100644
+--- a/motor_core/src/controller.rs
++++ b/motor_core/src/controller.rs
+@@ -89,6 +89,34 @@ impl CoreController {
+         self.poll_feedback_once_internal()
+     }
+ 
++    /// Common host cache cutoff; never a simultaneous motor sample timestamp.
++    pub fn with_feedback_snapshot_until<T>(
++        &self,
++        deadline: Instant,
++        capture: impl FnOnce() -> Result<T>,
++    ) -> Result<Option<T>> {
++        loop {
++            if Instant::now() >= deadline {
++                return Ok(None);
++            }
++            match self.recv_lock.try_lock() {
++                Ok(_guard) => {
++                    if Instant::now() >= deadline {
++                        return Ok(None);
++                    }
++                    return capture().map(Some);
++                }
++                Err(std::sync::TryLockError::Poisoned(_)) => {
++                    return Err(MotorError::Io("recv lock poisoned".to_string()))
++                }
++                Err(std::sync::TryLockError::WouldBlock) => std::thread::sleep(
++                    Duration::from_micros(50)
++                        .min(deadline.saturating_duration_since(Instant::now())),
++                ),
++            }
++        }
++    }
++
+     fn poll_feedback_once_internal(&self) -> Result<()> {
+         let _recv_guard = self
+             .recv_lock
+@@ -194,15 +222,18 @@ impl CoreController {
+         let handle = thread::spawn(move || {
+             let idle_sleep = Duration::from_micros(200);
+             while active.load(Ordering::Acquire) {
+-                let recv_result = {
+-                    match recv_lock.lock() {
+-                        Ok(_guard) => bus.recv(Duration::from_millis(0)),
+-                        Err(_) => {
+-                            active.store(false, Ordering::Release);
+-                            return;
+-                        }
++                // Receiving and publishing form one ordered transaction.
++                // Manual polling uses this same lock through device processing;
++                // releasing it after recv would allow a newer manual frame to
++                // be published before this older background frame.
++                let recv_guard = match recv_lock.lock() {
++                    Ok(guard) => guard,
++                    Err(_) => {
++                        active.store(false, Ordering::Release);
++                        return;
+                     }
+                 };
++                let recv_result = bus.recv(Duration::from_millis(0));
+                 match recv_result {
+                     Ok(Some(frame)) => {
+                         if frame.is_rx {
+@@ -233,10 +264,12 @@ impl CoreController {
+                     }
+                     Ok(None) => {
+                         // Idle path: queue is empty, briefly yield CPU.
++                        drop(recv_guard);
+                         std::thread::sleep(idle_sleep);
+                     }
+                     Err(_) => {
+                         // Keep worker alive on transient bus errors so upper layers remain stable.
++                        drop(recv_guard);
+                         std::thread::sleep(idle_sleep);
+                     }
+                 }
+@@ -509,4 +542,118 @@ mod tests {
+ 
+         assert_eq!(Arc::strong_count(&bus), 1);
+     }
++
++    #[test]
++    fn background_and_manual_poll_preserve_frame_update_order() {
++        use std::sync::{mpsc, Condvar};
++        struct OrderedDevice {
++            last: AtomicUsize,
++            entered: mpsc::Sender<()>,
++            committed: mpsc::Sender<usize>,
++            release: (Mutex<bool>, Condvar),
++        }
++        impl MotorDevice for OrderedDevice {
++            fn vendor(&self) -> &'static str {
++                "fake"
++            }
++            fn model(&self) -> &str {
++                "ordered-fake"
++            }
++            fn motor_id(&self) -> u16 {
++                1
++            }
++            fn feedback_id(&self) -> u16 {
++                0x11
++            }
++            fn enable(&self) -> Result<()> {
++                Ok(())
++            }
++            fn disable(&self) -> Result<()> {
++                Ok(())
++            }
++            fn accepts_frame(&self, frame: &CanFrame) -> bool {
++                frame.arbitration_id == 0x11
++            }
++            fn process_feedback_frame(&self, frame: CanFrame) -> Result<()> {
++                let serial = usize::from(frame.data[0]);
++                if serial == 1 {
++                    self.entered.send(()).expect("announce older frame");
++                    let (lock, signal) = &self.release;
++                    let mut released = lock.lock().expect("release lock");
++                    while !*released {
++                        released = signal.wait(released).expect("wait for release");
++                    }
++                }
++                self.last.store(serial, Ordering::SeqCst);
++                self.committed.send(serial).expect("commit notification");
++                Ok(())
++            }
++        }
++        let bus = Arc::new(MockBus::new());
++        let ctrl = Arc::new(CoreController::new(bus.clone()));
++        let (entered_tx, entered_rx) = mpsc::channel();
++        let (committed_tx, committed_rx) = mpsc::channel();
++        let device = Arc::new(OrderedDevice {
++            last: AtomicUsize::new(0),
++            entered: entered_tx,
++            committed: committed_tx,
++            release: (Mutex::new(false), Condvar::new()),
++        });
++        ctrl.add_device(device.clone()).expect("add");
++        let mut old = rx_frame(0x11);
++        old.data[0] = 1;
++        bus.push_rx(old);
++        entered_rx
++            .recv_timeout(Duration::from_secs(1))
++            .expect("worker reached older frame");
++        let mut new = rx_frame(0x11);
++        new.data[0] = 2;
++        bus.push_rx(new);
++        let manual_ctrl = ctrl.clone();
++        let manual = thread::spawn(move || manual_ctrl.poll_feedback_once().expect("manual poll"));
++        // The buggy worker releases recv_lock before committing frame1, so
++        // manual polling can commit frame2 while the worker is paused.
++        let before_release = committed_rx.recv_timeout(Duration::from_millis(50)).ok();
++        *device.release.0.lock().expect("release") = true;
++        device.release.1.notify_all();
++        let mut order = before_release.into_iter().collect::<Vec<_>>();
++        while order.len() < 2 {
++            order.push(
++                committed_rx
++                    .recv_timeout(Duration::from_secs(1))
++                    .expect("both frames committed"),
++            );
++        }
++        manual.join().expect("manual join");
++        ctrl.close_bus().expect("close");
++        assert_eq!(
++            order,
++            vec![1, 2],
++            "new feedback must not be overwritten by an older frame"
++        );
++        assert_eq!(device.last.load(Ordering::SeqCst), 2);
++    }
++
++    #[test]
++    fn snapshot_wait_obeys_one_deadline_and_does_not_capture_after_expiry() {
++        let bus = Arc::new(MockBus::new());
++        let ctrl = CoreController::new_internal(bus, PollingMode::Manual);
++        let held = ctrl.recv_lock.lock().expect("lock");
++        let called = AtomicUsize::new(0);
++        let started = Instant::now();
++        let value = ctrl
++            .with_feedback_snapshot_until(started + Duration::from_millis(2), || {
++                called.fetch_add(1, Ordering::SeqCst);
++                Ok(7)
++            })
++            .expect("timeout is explicit");
++        assert_eq!(value, None);
++        assert_eq!(called.load(Ordering::SeqCst), 0);
++        assert!(started.elapsed() < Duration::from_millis(100));
++        drop(held);
++        let result = ctrl
++            .with_feedback_snapshot_until(Instant::now() + Duration::from_secs(1), || Ok(9))
++            .expect("capture");
++        assert_eq!(result, Some(9));
++    }
+ }
+diff --git a/motor_core/src/vendor_controller.rs b/motor_core/src/vendor_controller.rs
+index 10f1a0e..1e9872a 100644
+--- a/motor_core/src/vendor_controller.rs
++++ b/motor_core/src/vendor_controller.rs
+@@ -57,6 +57,14 @@ impl<M: MotorDevice + 'static> VendorController<M> {
+         self.core.poll_feedback_once()
+     }
+ 
++    pub fn with_feedback_snapshot_until<T>(
++        &self,
++        deadline: std::time::Instant,
++        capture: impl FnOnce() -> Result<T>,
++    ) -> Result<Option<T>> {
++        self.core.with_feedback_snapshot_until(deadline, capture)
++    }
++
+     pub fn enable_all(&self) -> Result<()> {
+         self.core.enable_all()
+     }
+diff --git a/motor_vendors/damiao/src/controller.rs b/motor_vendors/damiao/src/controller.rs
+index d4d5f02..de6a531 100644
+--- a/motor_vendors/damiao/src/controller.rs
++++ b/motor_vendors/damiao/src/controller.rs
+@@ -1,16 +1,143 @@
+-use crate::motor::DamiaoMotor;
++use crate::motor::{CachedFeedback, DamiaoMotor};
+ use motor_core::bus::{open_can_bus, open_socketcanfd, CanBus};
+ use motor_core::dm_device::{DmDeviceBus, DmDeviceType};
+ use motor_core::dm_serial::DmSerialBus;
+-use motor_core::error::Result;
++use motor_core::error::{MotorError, Result};
+ use motor_core::vendor_controller::VendorController;
+ use std::sync::Arc;
++use std::time::{Duration, Instant};
++
++#[derive(Debug)]
++pub struct FeedbackBatch {
++    pub samples: Vec<Option<CachedFeedback>>,
++    pub captured_at: Instant,
++    pub elapsed: Duration,
++    pub requested_mask: u64,
++    pub request_error_mask: u64,
++    pub fresh_mask: u64,
++    pub status: u32, //0 complete,1 deadline/age-skew incomplete,2 request submission failed
++}
+ 
+ pub struct DamiaoController {
+     controller: VendorController<DamiaoMotor>,
+ }
+ 
+ impl DamiaoController {
++    /// Freshness is host decoder-cache provenance, never motor sampling time.
++    /// The single deadline includes all requests, capture and waiting. Blocking
++    /// OS writes/scheduling can overrun it; such an overrun never reports success.
++    pub fn read_feedback_batch(
++        &self,
++        ids: &[u16],
++        timeout: Duration,
++        maximum_skew: Duration,
++    ) -> Result<FeedbackBatch> {
++        if ids.is_empty()
++            || ids.len() > 64
++            || timeout.is_zero()
++            || maximum_skew.is_zero()
++            || maximum_skew > timeout
++            || ids.iter().collect::<std::collections::HashSet<_>>().len() != ids.len()
++        {
++            return Err(MotorError::InvalidArgument(
++                "invalid feedback batch ids or budget".to_string(),
++            ));
++        }
++        // Resolve every handle before the first request, never partly request
++        // a malformed group. Caller order is retained throughout the result.
++        let motors = ids
++            .iter()
++            .map(|id| self.get_motor(*id))
++            .collect::<Result<Vec<_>>>()?;
++        let started = Instant::now();
++        let deadline = started + timeout;
++        let capture = || {
++            self.controller.with_feedback_snapshot_until(deadline, || {
++                let samples = motors
++                    .iter()
++                    .map(|m| m.cached_feedback())
++                    .collect::<Result<Vec<_>>>()?;
++                Ok((Instant::now(), samples))
++            })
++        };
++        let initial = capture()?;
++        let baseline: Vec<u64> = initial
++            .as_ref()
++            .map(|(_, s)| s.iter().map(|x| x.map_or(0, |v| v.sequence)).collect())
++            .unwrap_or_else(|| vec![0; ids.len()]);
++        let (mut captured_at, mut samples) = initial.unwrap_or((started, vec![None; ids.len()]));
++        let mut markers = vec![None; ids.len()];
++        let mut requested_mask = 0;
++        let mut request_error_mask = 0;
++        for (j, motor) in motors.iter().enumerate() {
++            if Instant::now() >= deadline {
++                break;
++            }
++            markers[j] = Some(Instant::now());
++            match motor.request_motor_feedback() {
++                Ok(()) => requested_mask |= 1u64 << j,
++                Err(_) => request_error_mask |= 1u64 << j,
++            }
++        }
++        let wanted = if ids.len() == 64 {
++            u64::MAX
++        } else {
++            (1u64 << ids.len()) - 1
++        };
++        let mut fresh_mask;
++        loop {
++            if let Some((stamp, current)) = capture()? {
++                captured_at = stamp;
++                samples = current;
++            }
++            fresh_mask = 0;
++            let mut earliest = None;
++            let mut latest = None;
++            for (j, sample) in samples.iter().enumerate() {
++                if let (Some(s), Some(marker)) = (sample, markers[j]) {
++                    if s.sequence > baseline[j]
++                        && s.decoded_at >= marker
++                        && requested_mask & (1u64 << j) != 0
++                    {
++                        fresh_mask |= 1u64 << j;
++                        earliest =
++                            Some(earliest.map_or(s.decoded_at, |t: Instant| t.min(s.decoded_at)));
++                        latest =
++                            Some(latest.map_or(s.decoded_at, |t: Instant| t.max(s.decoded_at)));
++                    }
++                }
++            }
++            let skew_ok =
++                matches!((earliest,latest),(Some(a),Some(b)) if b.duration_since(a)<=maximum_skew);
++            let now = Instant::now();
++            if fresh_mask == wanted && skew_ok && request_error_mask == 0 && now < deadline {
++                return Ok(FeedbackBatch {
++                    samples,
++                    captured_at,
++                    elapsed: now.duration_since(started),
++                    requested_mask,
++                    request_error_mask,
++                    fresh_mask,
++                    status: 0,
++                });
++            }
++            if now >= deadline || request_error_mask != 0 {
++                break;
++            }
++            std::thread::sleep(
++                Duration::from_micros(100).min(deadline.saturating_duration_since(now)),
++            );
++        }
++        Ok(FeedbackBatch {
++            samples,
++            captured_at,
++            elapsed: started.elapsed(),
++            requested_mask,
++            request_error_mask,
++            fresh_mask,
++            status: if request_error_mask == 0 { 1 } else { 2 },
++        })
++    }
+     pub fn new(bus: Arc<dyn CanBus>) -> Self {
+         Self {
+             controller: VendorController::new(bus),
+@@ -70,3 +197,188 @@ impl DamiaoController {
+         self.controller.close_bus()
+     }
+ }
++
++#[cfg(test)]
++mod feedback_tests {
++    use super::*;
++    use motor_core::bus::CanFrame;
++    use motor_core::device::MotorDevice;
++    use motor_core::test_support::MockBus;
++
++    fn frame(id: u16) -> CanFrame {
++        CanFrame {
++            arbitration_id: u32::from(0x10 + id),
++            data: [id as u8, 0x80, 0, 0x80, 0x08, 0, 30, 31],
++            dlc: 8,
++            is_extended: false,
++            is_rx: true,
++        }
++    }
++    struct ReplyBus {
++        inner: MockBus,
++        replies: Vec<u16>,
++        fail: Option<u16>,
++    }
++    impl CanBus for ReplyBus {
++        fn send(&self, frame: CanFrame) -> Result<()> {
++            self.inner.send(frame)?;
++            let id = u16::from_le_bytes([frame.data[0], frame.data[1]]);
++            if self.fail == Some(id) {
++                return Err(MotorError::Io("injected request failure".to_string()));
++            }
++            if self.replies.contains(&id) {
++                self.inner.push_rx(self::frame(id));
++            }
++            Ok(())
++        }
++        fn recv(&self, timeout: Duration) -> Result<Option<CanFrame>> {
++            self.inner.recv(timeout)
++        }
++        fn shutdown(&self) -> Result<()> {
++            self.inner.shutdown()
++        }
++    }
++    fn controller(replies: Vec<u16>, fail: Option<u16>) -> (DamiaoController, Arc<ReplyBus>) {
++        let bus = Arc::new(ReplyBus {
++            inner: MockBus::new(),
++            replies,
++            fail,
++        });
++        let c = DamiaoController::new(bus.clone());
++        c.add_motor(1, 0x11, "4340P").expect("add1");
++        c.add_motor(2, 0x12, "4340P").expect("add2");
++        (c, bus)
++    }
++
++    #[test]
++    fn batch_waits_for_all_new_packets_and_preserves_original_caller_order() {
++        let (c, bus) = controller(vec![1, 2], None);
++        for id in [1, 2] {
++            c.get_motor(id)
++                .unwrap()
++                .process_feedback_frame(frame(id))
++                .unwrap();
++        }
++        let result = c
++            .read_feedback_batch(
++                &[2, 1],
++                Duration::from_millis(30),
++                Duration::from_millis(20),
++            )
++            .unwrap();
++        assert_eq!(result.status, 0);
++        assert_eq!(result.requested_mask, 3);
++        assert_eq!(result.fresh_mask, 3);
++        assert_eq!(result.samples[0].unwrap().state.can_id, 2);
++        assert_eq!(result.samples[1].unwrap().state.can_id, 1);
++        assert_eq!(result.samples[0].unwrap().sequence, 2);
++        assert_eq!(result.samples[1].unwrap().sequence, 2);
++        let snapshot = result.samples[0].unwrap();
++        assert!(result.captured_at >= snapshot.decoded_at);
++        // Exactly one query per axis. Waiting must never flood the bus.
++        assert_eq!(bus.inner.sent.lock().unwrap().len(), 2);
++        c.close_bus().unwrap();
++    }
++    #[test]
++    fn missing_axis_is_not_fabricated_and_has_explicit_timeout() {
++        let (c, bus) = controller(vec![1], None);
++        let result = c
++            .read_feedback_batch(&[1, 2], Duration::from_millis(5), Duration::from_millis(4))
++            .unwrap();
++        assert_eq!(result.status, 1);
++        assert_eq!(result.fresh_mask, 1);
++        assert!(result.samples[0].is_some());
++        assert!(result.samples[1].is_none());
++        assert_eq!(bus.inner.sent.lock().unwrap().len(), 2);
++        c.close_bus().unwrap();
++    }
++    #[test]
++    fn unchanged_stale_cache_cannot_complete_a_new_acquisition() {
++        let (c, _) = controller(vec![], None);
++        for id in [1, 2] {
++            c.get_motor(id)
++                .unwrap()
++                .process_feedback_frame(frame(id))
++                .unwrap();
++        }
++        let result = c
++            .read_feedback_batch(&[1, 2], Duration::from_millis(3), Duration::from_millis(2))
++            .unwrap();
++        assert_eq!(result.status, 1);
++        assert_eq!(result.fresh_mask, 0);
++        assert!(result.samples.iter().all(|s| s.unwrap().sequence == 1));
++        c.close_bus().unwrap();
++    }
++    #[test]
++    fn submission_error_is_explicit_and_other_axis_is_attempted() {
++        let (c, bus) = controller(vec![2], Some(1));
++        let result = c
++            .read_feedback_batch(
++                &[1, 2],
++                Duration::from_millis(20),
++                Duration::from_millis(10),
++            )
++            .unwrap();
++        assert_eq!(result.status, 2);
++        assert_eq!(result.request_error_mask, 1);
++        assert_eq!(result.requested_mask, 2);
++        assert_eq!(bus.inner.sent.lock().unwrap().len(), 2);
++        c.close_bus().unwrap();
++    }
++    #[test]
++    fn malformed_or_unknown_group_fails_before_any_bus_request() {
++        let (c, bus) = controller(vec![1, 2], None);
++        for ids in [vec![], vec![1, 1], vec![1, 3]] {
++            assert!(c
++                .read_feedback_batch(&ids, Duration::from_millis(5), Duration::from_millis(3))
++                .is_err());
++        }
++        assert!(c
++            .read_feedback_batch(&[1], Duration::ZERO, Duration::ZERO)
++            .is_err());
++        assert!(bus.inner.sent.lock().unwrap().is_empty());
++        c.close_bus().unwrap();
++    }
++    #[test]
++    fn request_time_counts_against_the_same_deadline() {
++        struct SlowBus(MockBus);
++        impl CanBus for SlowBus {
++            fn send(&self, f: CanFrame) -> Result<()> {
++                self.0.send(f)?;
++                std::thread::sleep(Duration::from_millis(4));
++                Ok(())
++            }
++            fn recv(&self, t: Duration) -> Result<Option<CanFrame>> {
++                self.0.recv(t)
++            }
++            fn shutdown(&self) -> Result<()> {
++                self.0.shutdown()
++            }
++        }
++        let bus = Arc::new(SlowBus(MockBus::new()));
++        let c = DamiaoController::new(bus.clone());
++        c.add_motor(1, 0x11, "4340P").unwrap();
++        c.add_motor(2, 0x12, "4340P").unwrap();
++        let result = c
++            .read_feedback_batch(&[1, 2], Duration::from_millis(2), Duration::from_millis(1))
++            .unwrap();
++        assert_eq!(result.status, 1);
++        assert_eq!(result.requested_mask, 1);
++        assert_eq!(bus.0.sent.lock().unwrap().len(), 1);
++        c.close_bus().unwrap();
++    }
++    #[test]
++    fn all_fresh_axes_with_excessive_decoder_skew_are_not_complete() {
++        let (c, bus) = controller(vec![1, 2], None);
++        let result = c
++            .read_feedback_batch(&[1, 2], Duration::from_millis(5), Duration::from_nanos(1))
++            .unwrap();
++        assert_eq!(result.fresh_mask, 3);
++        assert_eq!(result.status, 1);
++        let a = result.samples[0].unwrap().decoded_at;
++        let b = result.samples[1].unwrap().decoded_at;
++        assert!(a.max(b).duration_since(a.min(b)) > Duration::from_nanos(1));
++        assert_eq!(bus.inner.sent.lock().unwrap().len(), 2);
++        c.close_bus().unwrap();
++    }
++}
+diff --git a/motor_vendors/damiao/src/lib.rs b/motor_vendors/damiao/src/lib.rs
+index 7d34d51..8b92c49 100644
+--- a/motor_vendors/damiao/src/lib.rs
++++ b/motor_vendors/damiao/src/lib.rs
+@@ -3,10 +3,11 @@ pub mod motor;
+ pub mod protocol;
+ pub mod registers;
+ 
+-pub use controller::DamiaoController;
++pub use controller::{DamiaoController, FeedbackBatch};
+ pub use motor::{
+     display_model_name, display_models, match_models_by_limits, model_limits,
+-    suggest_models_by_limits, ControlMode, DamiaoMotor, MotorFeedbackState, RegisterValue,
++    suggest_models_by_limits, CachedFeedback, ControlMode, DamiaoMotor, MotorFeedbackState,
++    RegisterValue,
+ };
+ pub use protocol::{
+     decode_sensor_feedback, encode_force_pos_cmd, encode_mit_cmd, encode_pos_vel_cmd,
+diff --git a/motor_vendors/damiao/src/motor.rs b/motor_vendors/damiao/src/motor.rs
+index 8c438b4..8d59640 100644
+--- a/motor_vendors/damiao/src/motor.rs
++++ b/motor_vendors/damiao/src/motor.rs
+@@ -238,13 +238,22 @@ pub struct MotorFeedbackState {
+     pub t_rotor: f32,
+ }
+ 
++/// Raw decoder output and its host cache provenance, atomically published.
++/// decoded_at is NOT a motor hardware acquisition timestamp.
++#[derive(Debug, Clone, Copy)]
++pub struct CachedFeedback {
++    pub state: MotorFeedbackState,
++    pub decoded_at: Instant,
++    pub sequence: u64,
++}
++
+ pub struct DamiaoMotor {
+     pub motor_id: u16,
+     pub feedback_id: u16,
+     pub model: String,
+     bus: Arc<dyn CanBus>,
+     limits: PvTLimits,
+-    state: Mutex<Option<(MotorFeedbackState, Instant)>>,
++    state: Mutex<Option<CachedFeedback>>,
+     // Software-side guard for set-zero sequencing:
+     // set_zero_position() is allowed only after disable() was issued.
+     disabled_hint: AtomicBool,
+@@ -742,7 +751,14 @@ impl DamiaoMotor {
+         self.state
+             .lock()
+             .ok()
+-            .and_then(|s| s.map(|(state, _)| state))
++            .and_then(|s| s.map(|sample| sample.state))
++    }
++
++    pub fn cached_feedback(&self) -> Result<Option<CachedFeedback>> {
++        self.state
++            .lock()
++            .map(|sample| *sample)
++            .map_err(|_| MotorError::Io("state lock poisoned".to_string()))
+     }
+ 
+     pub fn request_fresh_state(&self, timeout: Duration) -> Result<Option<MotorFeedbackState>> {
+@@ -750,15 +766,15 @@ impl DamiaoMotor {
+         self.request_motor_feedback()?;
+         let deadline = request_at + timeout;
+         loop {
+-            if let Some((state, ts)) = self
++            if let Some(sample) = self
+                 .state
+                 .lock()
+                 .map_err(|_| MotorError::Io("state lock poisoned".to_string()))?
+                 .as_ref()
+                 .copied()
+             {
+-                if ts >= request_at {
+-                    return Ok(Some(state));
++                if sample.decoded_at >= request_at {
++                    return Ok(Some(sample.state));
+                 }
+             }
+             if Instant::now() >= deadline {
+@@ -827,10 +843,22 @@ impl DamiaoMotor {
+             t_mos: decoded.t_mos,
+             t_rotor: decoded.t_rotor,
+         };
+-        self.state
++        let mut cache = self
++            .state
+             .lock()
+-            .map_err(|_| MotorError::Io("state lock poisoned".to_string()))?
+-            .replace((state, Instant::now()));
++            .map_err(|_| MotorError::Io("state lock poisoned".to_string()))?;
++        let sequence = match *cache {
++            Some(previous) => previous
++                .sequence
++                .checked_add(1)
++                .ok_or_else(|| MotorError::Protocol("feedback sequence overflow".to_string()))?,
++            None => 1,
++        };
++        cache.replace(CachedFeedback {
++            state,
++            decoded_at: Instant::now(),
++            sequence,
++        });
+         Ok(())
+     }
+     pub fn get_register_f32(&self, rid: u8, timeout: Duration) -> Result<f32> {

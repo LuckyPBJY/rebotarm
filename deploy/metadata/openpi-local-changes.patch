@@ -1,0 +1,629 @@
+diff --git a/scripts/train.py b/scripts/train.py
+index 5d28941..148d840 100644
+--- a/scripts/train.py
++++ b/scripts/train.py
+@@ -1,5 +1,6 @@
+ import dataclasses
+ import functools
++import itertools
+ import logging
+ import platform
+ from typing import Any
+@@ -47,7 +48,14 @@ def init_logging():
+     logger.handlers[0].setFormatter(formatter)
+ 
+ 
+-def init_wandb(config: _config.TrainConfig, *, resuming: bool, log_code: bool = False, enabled: bool = True):
++def init_wandb(
++    config: _config.TrainConfig,
++    *,
++    resuming: bool,
++    log_code: bool = False,
++    enabled: bool = True,
++    reuse_run_id: bool = False,
++):
+     if not enabled:
+         wandb.init(mode="disabled")
+         return
+@@ -55,8 +63,9 @@ def init_wandb(config: _config.TrainConfig, *, resuming: bool, log_code: bool =
+     ckpt_dir = config.checkpoint_dir
+     if not ckpt_dir.exists():
+         raise FileNotFoundError(f"Checkpoint directory {ckpt_dir} does not exist.")
+-    if resuming:
+-        run_id = (ckpt_dir / "wandb_id.txt").read_text().strip()
++    run_id_path = ckpt_dir / "wandb_id.txt"
++    if resuming or (reuse_run_id and run_id_path.is_file()):
++        run_id = run_id_path.read_text().strip()
+         wandb.init(id=run_id, resume="must", project=config.project_name)
+     else:
+         wandb.init(
+@@ -64,7 +73,7 @@ def init_wandb(config: _config.TrainConfig, *, resuming: bool, log_code: bool =
+             config=dataclasses.asdict(config),
+             project=config.project_name,
+         )
+-        (ckpt_dir / "wandb_id.txt").write_text(wandb.run.id)
++        run_id_path.write_text(wandb.run.id)
+ 
+     if log_code:
+         wandb.run.log_code(epath.Path(__file__).parent.parent)
+@@ -191,7 +200,7 @@ def train_step(
+     return new_state, info
+ 
+ 
+-def main(config: _config.TrainConfig):
++def main(config: _config.TrainConfig, *, run_until_stopped: bool = False, log_camera_views: bool = True):
+     init_logging()
+     logging.info(f"Running on: {platform.node()}")
+ 
+@@ -215,7 +224,14 @@ def main(config: _config.TrainConfig):
+         overwrite=config.overwrite,
+         resume=config.resume,
+     )
+-    init_wandb(config, resuming=resuming, enabled=config.wandb_enabled)
++    init_wandb(config, resuming=resuming, enabled=config.wandb_enabled, reuse_run_id=run_until_stopped)
++    if run_until_stopped:
++        wandb.define_metric("train_step")
++        wandb.define_metric("*", step_metric="train_step")
++    if resuming:
++        from openpi.training import rtc_metadata
++
++        rtc_metadata.validate(config.checkpoint_dir / str(checkpoint_manager.latest_step()), config)
+ 
+     data_loader = _data_loader.create_data_loader(
+         config,
+@@ -223,15 +239,23 @@ def main(config: _config.TrainConfig):
+         shuffle=True,
+     )
+     data_iter = iter(data_loader)
++    if resuming and (run_until_stopped or getattr(config.model, "rtc_max_delay", 0)):
++        data_config = data_loader.data_config()
++        rtc_metadata.validate_norm_stats(
++            config.checkpoint_dir / str(checkpoint_manager.latest_step()),
++            data_config.norm_stats,
++            data_config.asset_id,
++        )
+     batch = next(data_iter)
+     logging.info(f"Initialized data loader:\n{training_utils.array_tree_to_info(batch)}")
+ 
+     # Log images from first batch to sanity check.
+-    images_to_log = [
+-        wandb.Image(np.concatenate([np.array(img[i]) for img in batch[0].images.values()], axis=1))
+-        for i in range(min(5, len(next(iter(batch[0].images.values())))))
+-    ]
+-    wandb.log({"camera_views": images_to_log}, step=0)
++    if log_camera_views and not resuming:
++        images_to_log = [
++            wandb.Image(np.concatenate([np.array(img[i]) for img in batch[0].images.values()], axis=1))
++            for i in range(min(5, len(next(iter(batch[0].images.values())))))
++        ]
++        wandb.log({"camera_views": images_to_log}, step=0)
+ 
+     train_state, train_state_sharding = init_train_state(config, init_rng, mesh, resume=resuming)
+     jax.block_until_ready(train_state)
+@@ -249,9 +273,9 @@ def main(config: _config.TrainConfig):
+ 
+     start_step = int(train_state.step)
+     pbar = tqdm.tqdm(
+-        range(start_step, config.num_train_steps),
++        itertools.count(start_step) if run_until_stopped else range(start_step, config.num_train_steps),
+         initial=start_step,
+-        total=config.num_train_steps,
++        total=None if run_until_stopped else config.num_train_steps,
+         dynamic_ncols=True,
+     )
+ 
+@@ -265,12 +289,18 @@ def main(config: _config.TrainConfig):
+             reduced_info = jax.device_get(jax.tree.map(jnp.mean, stacked_infos))
+             info_str = ", ".join(f"{k}={v:.4f}" for k, v in reduced_info.items())
+             pbar.write(f"Step {step}: {info_str}")
+-            wandb.log(reduced_info, step=step)
++            if run_until_stopped:
++                wandb.log({"train_step": step, **reduced_info})
++            else:
++                wandb.log(reduced_info, step=step)
+             infos = []
+         batch = next(data_iter)
+ 
+-        if (step % config.save_interval == 0 and step > start_step) or step == config.num_train_steps - 1:
+-            _checkpoints.save_state(checkpoint_manager, train_state, data_loader, step)
++        first_save = run_until_stopped and step == 0
++        scheduled_save = step % config.save_interval == 0 and step > start_step
++        final_save = not run_until_stopped and step == config.num_train_steps - 1
++        if first_save or scheduled_save or final_save:
++            _checkpoints.save_state(checkpoint_manager, train_state, data_loader, step, config=config)
+ 
+     logging.info("Waiting for checkpoint manager to finish")
+     checkpoint_manager.wait_until_finished()
+diff --git a/src/openpi/models/gemma.py b/src/openpi/models/gemma.py
+index d1623d1..30fc529 100644
+--- a/src/openpi/models/gemma.py
++++ b/src/openpi/models/gemma.py
+@@ -126,7 +126,9 @@ class RMSNorm(nn.Module):
+ 
+         # adaptive RMSNorm
+         modulation = nn.Dense(x.shape[-1] * 3, kernel_init=nn.initializers.zeros, dtype=dtype)(cond)
+-        scale, shift, gate = jnp.split(modulation[:, None, :], 3, axis=-1)
++        if modulation.ndim == 2:
++            modulation = modulation[:, None, :]
++        scale, shift, gate = jnp.split(modulation, 3, axis=-1)
+         normed_inputs = normed_inputs * (1 + scale) + shift  # scale and shift in float32
+         return normed_inputs.astype(dtype), gate
+ 
+@@ -392,7 +394,7 @@ class Module(nn.Module):
+         embedded: Sequence[at.Float[at.Array, "b _t _d"] | None],
+         positions: at.Int[at.Array, "b t"],
+         mask: at.Bool[at.Array, "b t s"],
+-        adarms_cond: Sequence[at.Float[at.Array, "b _d"] | None] | None = None,
++        adarms_cond: Sequence[at.Float[at.Array, "b _d"] | at.Float[at.Array, "b _t _d"] | None] | None = None,
+         *,
+         kv_cache: KVCache | None = None,
+         deterministic: bool = True,
+diff --git a/src/openpi/models/model.py b/src/openpi/models/model.py
+index 29618b4..776cd25 100644
+--- a/src/openpi/models/model.py
++++ b/src/openpi/models/model.py
+@@ -106,6 +106,9 @@ class Observation(Generic[ArrayT]):
+     # Token loss mask (for FAST autoregressive model).
+     token_loss_mask: at.Bool[ArrayT, "*b l"] | None = None
+ 
++    # Optional training-only episode-boundary padding mask; True means padding.
++    action_is_pad: at.Bool[ArrayT, "*b ah"] | None = None
++
+     @classmethod
+     def from_dict(cls, data: at.PyTree[ArrayT]) -> "Observation[ArrayT]":
+         """This method defines the mapping between unstructured data (i.e., nested dict) to the structured Observation format."""
+@@ -126,6 +129,7 @@ class Observation(Generic[ArrayT]):
+             tokenized_prompt_mask=data.get("tokenized_prompt_mask"),
+             token_ar_mask=data.get("token_ar_mask"),
+             token_loss_mask=data.get("token_loss_mask"),
++            action_is_pad=data.get("action_is_pad"),
+         )
+ 
+     def to_dict(self) -> at.PyTree[ArrayT]:
+@@ -205,6 +209,7 @@ def preprocess_observation(
+         tokenized_prompt_mask=observation.tokenized_prompt_mask,
+         token_ar_mask=observation.token_ar_mask,
+         token_loss_mask=observation.token_loss_mask,
++        action_is_pad=observation.action_is_pad,
+     )
+ 
+ 
+diff --git a/src/openpi/models/pi0.py b/src/openpi/models/pi0.py
+index ae7c459..10b6516 100644
+--- a/src/openpi/models/pi0.py
++++ b/src/openpi/models/pi0.py
+@@ -9,6 +9,7 @@ from typing_extensions import override
+ 
+ from openpi.models import model as _model
+ from openpi.models import pi0_config
++from openpi.models import rtc
+ import openpi.models.gemma as _gemma
+ import openpi.models.siglip as _siglip
+ from openpi.shared import array_typing as at
+@@ -46,8 +47,8 @@ def make_attn_mask(input_mask, mask_ar):
+ 
+ @at.typecheck
+ def posemb_sincos(
+-    pos: at.Real[at.Array, " b"], embedding_dim: int, min_period: float, max_period: float
+-) -> at.Float[at.Array, "b {embedding_dim}"]:
++    pos: at.Real[at.Array, "*b"], embedding_dim: int, min_period: float, max_period: float
++) -> at.Float[at.Array, "*b {embedding_dim}"]:
+     """Computes sine-cosine positional embedding vectors for scalar positions."""
+     if embedding_dim % 2 != 0:
+         raise ValueError(f"embedding_dim ({embedding_dim}) must be divisible by 2")
+@@ -55,7 +56,7 @@ def posemb_sincos(
+     fraction = jnp.linspace(0.0, 1.0, embedding_dim // 2)
+     period = min_period * (max_period / min_period) ** fraction
+     sinusoid_input = jnp.einsum(
+-        "i,j->ij",
++        "...i,j->...ij",
+         pos,
+         1.0 / period * 2 * jnp.pi,
+         precision=jax.lax.Precision.HIGHEST,
+@@ -67,6 +68,8 @@ class Pi0(_model.BaseModel):
+     def __init__(self, config: pi0_config.Pi0Config, rngs: nnx.Rngs):
+         super().__init__(config.action_dim, config.action_horizon, config.max_token_len)
+         self.pi05 = config.pi05
++        self.rtc_max_delay = config.rtc_max_delay
++        self.rtc_action_dim = config.rtc_action_dim or config.action_dim
+         paligemma_config = _gemma.get_config(config.paligemma_variant)
+         action_expert_config = _gemma.get_config(config.action_expert_variant)
+         # TODO: rewrite gemma in NNX. For now, use bridge.
+@@ -138,12 +141,15 @@ class Pi0(_model.BaseModel):
+ 
+     @at.typecheck
+     def embed_suffix(
+-        self, obs: _model.Observation, noisy_actions: _model.Actions, timestep: at.Float[at.Array, " b"]
++        self,
++        obs: _model.Observation,
++        noisy_actions: _model.Actions,
++        timestep: at.Float[at.Array, " b"] | at.Float[at.Array, "b ah"],
+     ) -> tuple[
+         at.Float[at.Array, "b s emb"],
+         at.Bool[at.Array, "b s"],
+         at.Bool[at.Array, " s"],
+-        at.Float[at.Array, "b emb"] | None,
++        at.Float[at.Array, "b emb"] | at.Float[at.Array, "b s emb"] | None,
+     ]:
+         input_mask = []
+         ar_mask = []
+@@ -187,7 +193,13 @@ class Pi0(_model.BaseModel):
+ 
+     @override
+     def compute_loss(
+-        self, rng: at.KeyArrayLike, observation: _model.Observation, actions: _model.Actions, *, train: bool = False
++        self,
++        rng: at.KeyArrayLike,
++        observation: _model.Observation,
++        actions: _model.Actions,
++        *,
++        train: bool = False,
++        rtc_delay: int | None = None,
+     ) -> at.Float[at.Array, "*b ah"]:
+         preprocess_rng, noise_rng, time_rng = jax.random.split(rng, 3)
+         observation = _model.preprocess_observation(preprocess_rng, observation, train=train)
+@@ -198,6 +210,17 @@ class Pi0(_model.BaseModel):
+         time_expanded = time[..., None, None]
+         x_t = time_expanded * noise + (1 - time_expanded) * actions
+         u_t = noise - actions
++        active = None
++        if self.rtc_max_delay:
++            x_t, u_t, time, active = rtc.training_inputs(
++                actions,
++                noise,
++                time,
++                jax.random.fold_in(time_rng, 1),
++                self.rtc_max_delay,
++                observation.action_is_pad,
++                delay=rtc_delay,
++            )
+ 
+         # one big forward pass of prefix + suffix at once
+         prefix_tokens, prefix_mask, prefix_ar_mask = self.embed_prefix(observation)
+@@ -211,6 +234,8 @@ class Pi0(_model.BaseModel):
+         )
+         v_t = self.action_out_proj(suffix_out[:, -self.action_horizon :])
+ 
++        if active is not None:
++            return rtc.masked_loss(v_t, u_t, active, self.rtc_action_dim)
+         return jnp.mean(jnp.square(v_t - u_t), axis=-1)
+ 
+     @override
+@@ -221,7 +246,13 @@ class Pi0(_model.BaseModel):
+         *,
+         num_steps: int | at.Int[at.Array, ""] = 10,
+         noise: at.Float[at.Array, "b ah ad"] | None = None,
++        action_prefix: at.Float[at.Array, "b ah ad"] | None = None,
++        prefix_length: int | at.Int[at.Array, ""] = 0,
+     ) -> _model.Actions:
++        if isinstance(num_steps, int) and num_steps < 1:
++            raise ValueError("num_steps must be positive")
++        if action_prefix is not None and not self.rtc_max_delay:
++            raise ValueError("Action prefixes require a training-time RTC checkpoint")
+         observation = _model.preprocess_observation(None, observation, train=False)
+         # note that we use the convention more common in diffusion literature, where t=1 is noise and t=0 is the target
+         # distribution. yes, this is the opposite of the pi0 paper, and I'm sorry.
+@@ -229,6 +260,18 @@ class Pi0(_model.BaseModel):
+         batch_size = observation.state.shape[0]
+         if noise is None:
+             noise = jax.random.normal(rng, (batch_size, self.action_horizon, self.action_dim))
++        if action_prefix is not None and action_prefix.shape != noise.shape:
++            raise ValueError("action_prefix must have shape [batch, action_horizon, action_dim]")
++        if isinstance(prefix_length, int) and not 0 <= prefix_length <= self.rtc_max_delay:
++            raise ValueError("prefix_length exceeds the trained delay range")
++        if action_prefix is None:
++            if isinstance(prefix_length, int) and prefix_length != 0:
++                raise ValueError("prefix_length requires action_prefix")
++            prefix_values = jnp.zeros_like(noise)
++        else:
++            prefix_values = action_prefix
++        committed = jnp.arange(self.action_horizon)[None, :, None] < prefix_length
++        noise = jnp.where(committed, prefix_values, noise)
+ 
+         # first fill KV cache with a forward pass of the prefix
+         prefix_tokens, prefix_mask, prefix_ar_mask = self.embed_prefix(observation)
+@@ -238,9 +281,10 @@ class Pi0(_model.BaseModel):
+ 
+         def step(carry):
+             x_t, time = carry
+-            suffix_tokens, suffix_mask, suffix_ar_mask, adarms_cond = self.embed_suffix(
+-                observation, x_t, jnp.broadcast_to(time, batch_size)
+-            )
++            model_time = jnp.broadcast_to(time, batch_size)
++            if self.rtc_max_delay:
++                model_time = jnp.where(committed[..., 0], 0.0, model_time[:, None])
++            suffix_tokens, suffix_mask, suffix_ar_mask, adarms_cond = self.embed_suffix(observation, x_t, model_time)
+             # `suffix_attn_mask` is shape (b, suffix_len, suffix_len) indicating how the suffix tokens can attend to each
+             # other
+             suffix_attn_mask = make_attn_mask(suffix_mask, suffix_ar_mask)
+@@ -268,7 +312,7 @@ class Pi0(_model.BaseModel):
+             assert prefix_out is None
+             v_t = self.action_out_proj(suffix_out[:, -self.action_horizon :])
+ 
+-            return x_t + dt * v_t, time + dt
++            return jnp.where(committed, prefix_values, x_t + dt * v_t), time + dt
+ 
+         def cond(carry):
+             x_t, time = carry
+diff --git a/src/openpi/models/pi0_config.py b/src/openpi/models/pi0_config.py
+index 584d83f..1490810 100644
+--- a/src/openpi/models/pi0_config.py
++++ b/src/openpi/models/pi0_config.py
+@@ -32,9 +32,20 @@ class Pi0Config(_model.BaseModelConfig):
+     # This config option is not used directly by the model, but it is read by the ModelTransformFactory.
+     discrete_state_input: bool = None  # type: ignore
+ 
++    # Inclusive maximum committed prefix length; zero preserves vanilla training.
++    rtc_max_delay: int = 0
++    # Real action dimensions included in RTC loss (remaining dimensions are padding).
++    rtc_action_dim: int | None = None
++
+     pytorch_compile_mode: str | None = "max-autotune"
+ 
+     def __post_init__(self):
++        if not 0 <= self.rtc_max_delay < self.action_horizon:
++            raise ValueError("rtc_max_delay must be in [0, action_horizon)")
++        if self.rtc_max_delay and not self.pi05:
++            raise ValueError("Training-time RTC currently supports JAX pi05 only")
++        if self.rtc_action_dim is not None and not 0 < self.rtc_action_dim <= self.action_dim:
++            raise ValueError("rtc_action_dim must be in [1, action_dim]")
+         if self.max_token_len is None:
+             object.__setattr__(self, "max_token_len", 200 if self.pi05 else 48)
+         if self.discrete_state_input is None:
+@@ -60,6 +71,11 @@ class Pi0Config(_model.BaseModelConfig):
+ 
+         return Pi0(self, rngs=nnx.Rngs(rng))
+ 
++    def load_pytorch(self, train_config, weight_path: str):
++        if self.rtc_max_delay:
++            raise ValueError("Training-time RTC is implemented for JAX checkpoints only")
++        return super().load_pytorch(train_config, weight_path)
++
+     @override
+     def inputs_spec(self, *, batch_size: int = 1) -> tuple[_model.Observation, _model.Actions]:
+         image_spec = jax.ShapeDtypeStruct([batch_size, *_model.IMAGE_RESOLUTION, 3], jnp.float32)
+diff --git a/src/openpi/models_pytorch/pi0_pytorch.py b/src/openpi/models_pytorch/pi0_pytorch.py
+index e68ddb7..edb7e16 100644
+--- a/src/openpi/models_pytorch/pi0_pytorch.py
++++ b/src/openpi/models_pytorch/pi0_pytorch.py
+@@ -84,6 +84,8 @@ def make_att_2d_masks(pad_masks, att_masks):
+ class PI0Pytorch(nn.Module):
+     def __init__(self, config):
+         super().__init__()
++        if getattr(config, "rtc_max_delay", 0):
++            raise ValueError("Training-time RTC is implemented for JAX checkpoints only")
+         self.config = config
+         self.pi05 = config.pi05
+ 
+diff --git a/src/openpi/policies/policy.py b/src/openpi/policies/policy.py
+index b9b708b..16b1a71 100644
+--- a/src/openpi/policies/policy.py
++++ b/src/openpi/policies/policy.py
+@@ -1,5 +1,7 @@
+ from collections.abc import Sequence
++import copy
+ import logging
++import numbers
+ import pathlib
+ import time
+ from typing import Any, TypeAlias
+@@ -67,7 +69,27 @@ class Policy(BasePolicy):
+     @override
+     def infer(self, obs: dict, *, noise: np.ndarray | None = None) -> dict:  # type: ignore[misc]
+         # Make a copy since transformations may modify the inputs in place.
+-        inputs = jax.tree.map(lambda x: x, obs)
++        inputs = copy.deepcopy(obs)
++        rtc_request = inputs.pop("rtc", None)
++        original_prefix = None
++        prefix_length = 0
++        normalized_prefix = None
++        if rtc_request is not None:
++            if self._is_pytorch_model or not getattr(self._model, "rtc_max_delay", 0):
++                raise ValueError("RTC requests require a JAX training-time RTC checkpoint")
++            prefix_length = rtc_request.get("delay")
++            if isinstance(prefix_length, bool) or not isinstance(prefix_length, numbers.Integral):
++                raise ValueError("RTC delay must be an integer controller step count")
++            prefix_length = int(prefix_length)
++            if not 0 <= prefix_length <= self._model.rtc_max_delay:
++                raise ValueError("RTC delay exceeds the trained delay range")
++            if not hasattr(self, "_rtc_prefix_transform"):
++                raise ValueError("This policy has no robot action-prefix transform")
++            original_prefix = np.asarray(rtc_request["prefix"], dtype=np.float32)
++            expected_dim = self._model.rtc_action_dim
++            if original_prefix.shape != (prefix_length, expected_dim) or not np.isfinite(original_prefix).all():
++                raise ValueError("RTC prefix must be finite [delay, real_action_dim]")
++            normalized_prefix = self._rtc_prefix_transform(copy.deepcopy(inputs), original_prefix)
+         inputs = self._input_transform(inputs)
+         if not self._is_pytorch_model:
+             # Make a batch and convert to jax.Array.
+@@ -80,6 +102,9 @@ class Policy(BasePolicy):
+ 
+         # Prepare kwargs for sample_actions
+         sample_kwargs = dict(self._sample_kwargs)
++        if normalized_prefix is not None:
++            sample_kwargs["action_prefix"] = jnp.asarray(normalized_prefix)[None, ...]
++            sample_kwargs["prefix_length"] = jnp.asarray(prefix_length, dtype=jnp.int32)
+         if noise is not None:
+             noise = torch.from_numpy(noise).to(self._pytorch_device) if self._is_pytorch_model else jnp.asarray(noise)
+ 
+@@ -93,13 +118,18 @@ class Policy(BasePolicy):
+             "state": inputs["state"],
+             "actions": self._sample_actions(sample_rng_or_pytorch_device, observation, **sample_kwargs),
+         }
+-        model_time = time.monotonic() - start_time
+         if self._is_pytorch_model:
+             outputs = jax.tree.map(lambda x: np.asarray(x[0, ...].detach().cpu()), outputs)
+         else:
+             outputs = jax.tree.map(lambda x: np.asarray(x[0, ...]), outputs)
++        # Host conversion waits for asynchronous JAX execution to complete.
++        model_time = time.monotonic() - start_time
+ 
+         outputs = self._output_transform(outputs)
++        if original_prefix is not None:
++            # Preserve the physical committed commands exactly after inverse transforms.
++            outputs["actions"][:prefix_length] = original_prefix
++            outputs["rtc"] = {"delay": prefix_length}
+         outputs["policy_timing"] = {
+             "infer_ms": model_time * 1000,
+         }
+@@ -109,6 +139,10 @@ class Policy(BasePolicy):
+     def metadata(self) -> dict[str, Any]:
+         return self._metadata
+ 
++    def configure_rtc(self, prefix_transform, metadata):
++        self._rtc_prefix_transform = prefix_transform
++        self._metadata = {**self._metadata, "rtc": metadata}
++
+ 
+ class PolicyRecorder(_base_policy.BasePolicy):
+     """Records the policy's behavior to disk."""
+diff --git a/src/openpi/policies/policy_config.py b/src/openpi/policies/policy_config.py
+index 6570df0..86954af 100644
+--- a/src/openpi/policies/policy_config.py
++++ b/src/openpi/policies/policy_config.py
+@@ -4,9 +4,12 @@ import pathlib
+ from typing import Any
+ 
+ import jax.numpy as jnp
++import numpy as np
+ 
+ import openpi.models.model as _model
+ import openpi.policies.policy as _policy
++from openpi.policies.robot_adapter import RobotDelta
++from openpi.policies.robot_adapter import RobotInputs
+ import openpi.shared.download as download
+ from openpi.training import checkpoints as _checkpoints
+ from openpi.training import config as _config
+@@ -48,13 +51,10 @@ def create_trained_policy(
+     # Check if this is a PyTorch model by looking for model.safetensors
+     weight_path = os.path.join(checkpoint_dir, "model.safetensors")
+     is_pytorch = os.path.exists(weight_path)
++    from openpi.training import rtc_metadata
++
++    rtc_metadata.validate(checkpoint_dir, train_config)
+ 
+-    logging.info("Loading model...")
+-    if is_pytorch:
+-        model = train_config.model.load_pytorch(train_config, weight_path)
+-        model.paligemma_with_expert.to_bfloat16_for_selected_params("bfloat16")
+-    else:
+-        model = train_config.model.load(_model.restore_params(checkpoint_dir / "params", dtype=jnp.bfloat16))
+     data_config = train_config.data.create(train_config.assets_dirs, train_config.model)
+     if norm_stats is None:
+         # We are loading the norm stats from the checkpoint instead of the config assets dir to make sure
+@@ -62,6 +62,15 @@ def create_trained_policy(
+         if data_config.asset_id is None:
+             raise ValueError("Asset id is required to load norm stats.")
+         norm_stats = _checkpoints.load_norm_stats(checkpoint_dir / "assets", data_config.asset_id)
++    if getattr(train_config.model, "rtc_max_delay", 0):
++        rtc_metadata.validate_norm_stats(checkpoint_dir, norm_stats, data_config.asset_id)
++
++    logging.info("Loading model...")
++    if is_pytorch:
++        model = train_config.model.load_pytorch(train_config, weight_path)
++        model.paligemma_with_expert.to_bfloat16_for_selected_params("bfloat16")
++    else:
++        model = train_config.model.load(_model.restore_params(checkpoint_dir / "params", dtype=jnp.bfloat16))
+ 
+     # Determine the device to use for PyTorch models
+     if is_pytorch and pytorch_device is None:
+@@ -72,7 +81,7 @@ def create_trained_policy(
+         except ImportError:
+             pytorch_device = "cpu"
+ 
+-    return _policy.Policy(
++    policy = _policy.Policy(
+         model,
+         transforms=[
+             *repack_transforms.inputs,
+@@ -92,3 +101,30 @@ def create_trained_policy(
+         is_pytorch=is_pytorch,
+         pytorch_device=pytorch_device if is_pytorch else None,
+     )
++    if getattr(train_config.model, "rtc_max_delay", 0):
++        spec = getattr(train_config.data, "spec", None)
++        if spec is None:
++            raise ValueError("RTC serving requires an explicit RobotSpec action contract")
++
++        def transform_prefix(obs, prefix):
++            canonical = RobotInputs(spec)(obs)
++            # Physical absolute/velocity commands use the SAME delta and normalization
++            # transforms as training, relative to the NEW observation state.
++            canonical["actions"] = prefix.copy()
++            canonical = RobotDelta(spec)(canonical)
++            canonical = transforms.Normalize(norm_stats, use_quantiles=data_config.use_quantile_norm)(canonical)
++            values = np.zeros((model.action_horizon, model.action_dim), dtype=np.float32)
++            values[: len(prefix), : spec.action_dim] = canonical["actions"]
++            return values
++
++        policy.configure_rtc(
++            transform_prefix,
++            {
++                "mode": "trained",
++                "max_delay": model.rtc_max_delay,
++                "action_horizon": model.action_horizon,
++                "action_dim": spec.action_dim,
++                "control_hz": spec.control_hz,
++            },
++        )
++    return policy
+diff --git a/src/openpi/training/checkpoints.py b/src/openpi/training/checkpoints.py
+index f32a831..4d8365f 100644
+--- a/src/openpi/training/checkpoints.py
++++ b/src/openpi/training/checkpoints.py
+@@ -55,7 +55,7 @@ def initialize_checkpoint_dir(
+     # Special case: the checkpoint directory exists and the user requests to resume training, but the training run did
+     # not get to the first checkpoint saved. In this case, we don't actually want the train script to try and restore a
+     # checkpoint, since it will fail.
+-    if resuming and tuple(mngr.all_steps()) in [(), (0,)]:
++    if resuming and not mngr.all_steps():
+         logging.info("Checkpoint directory exists, but does not contain any checkpoints. Aborting resume.")
+         resuming = False
+ 
+@@ -67,6 +67,7 @@ def save_state(
+     state: training_utils.TrainState,
+     data_loader: _data_loader.DataLoader,
+     step: int,
++    config=None,
+ ):
+     def save_assets(directory: epath.Path):
+         # Save the normalization stats.
+@@ -74,6 +75,10 @@ def save_state(
+         norm_stats = data_config.norm_stats
+         if norm_stats is not None and data_config.asset_id is not None:
+             _normalize.save(directory / data_config.asset_id, norm_stats)
++        if config is not None:
++            from openpi.training import rtc_metadata
++
++            rtc_metadata.save(directory, config)
+ 
+     # Split params that can be used for inference into a separate item.
+     with at.disable_typechecking():
+diff --git a/src/openpi/training/config.py b/src/openpi/training/config.py
+index 4ca47e1..2edb982 100644
+--- a/src/openpi/training/config.py
++++ b/src/openpi/training/config.py
+@@ -63,6 +63,8 @@ class AssetsConfig:
+ 
+ @dataclasses.dataclass(frozen=True)
+ class DataConfig:
++    # Local HDF5 demonstrations with the joint and camera layout used by Hdf5JointDataset.
++    hdf5_dir: str | None = None
+     # LeRobot repo id. If None, fake data will be created.
+     repo_id: str | None = None
+     # Directory within the assets directory containing the data assets.
+diff --git a/src/openpi/training/data_loader.py b/src/openpi/training/data_loader.py
+index e2ee7dd..3a2f955 100644
+--- a/src/openpi/training/data_loader.py
++++ b/src/openpi/training/data_loader.py
+@@ -131,6 +131,10 @@ def create_torch_dataset(
+     data_config: _config.DataConfig, action_horizon: int, model_config: _model.BaseModelConfig
+ ) -> Dataset:
+     """Create a dataset for training."""
++    if data_config.hdf5_dir is not None:
++        from openpi.training.hdf5_joint_dataset import Hdf5JointDataset
++
++        return Hdf5JointDataset(data_config.hdf5_dir, action_horizon)
+     repo_id = data_config.repo_id
+     if repo_id is None:
+         raise ValueError("Repo ID is not set. Cannot create dataset.")

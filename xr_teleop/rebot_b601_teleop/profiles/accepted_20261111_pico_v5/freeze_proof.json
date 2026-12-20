@@ -1,0 +1,25 @@
+{
+  "no_robot_access": true,
+  "actual_run_parent_unchanged": true,
+  "archived_models": {
+    "nominal_candidate.json": {
+      "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/accepted_20261110_dual_camera/models/nominal_candidate.json",
+      "sha256": "14b7a6beeec6bde2d083cf284b298bd40f72d6b47ce4cc82bcd147363198b13f"
+    },
+    "execution_friction.json": {
+      "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/test_20261111_coordinated_execution/models/execution_friction.json",
+      "sha256": "fa135eaece1249ee89674a73c90140dbf194e1b62d9abaa22a085de48bd47509"
+    }
+  },
+  "control_law_source_unchanged": true,
+  "launcher_and_check_changes": [
+    "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+    "xr_teleop/rebot_b601_teleop/scripts/start_recording.py",
+    "xr_teleop/rebot_b601_teleop/scripts/check_execution_profile.py",
+    "xr_teleop/rebot_b601_teleop/scripts/check_coordinated_profile.py"
+  ],
+  "original_episode_sha256": "2df60d47a5a6f1919f62476addb32e6e0fbeaa678f1abf89a4174c1f98ff4d55",
+  "source_files_pinned": 227,
+  "manifest_sha256": "954712d44cd9840c08a0a5d67ec12b20dc4e6d6e8421c924b9423753f418c11a",
+  "historical_profiles_preserved": 20
+}

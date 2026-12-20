@@ -1,0 +1,461 @@
+{
+  "name": "half_acceleration_omega7p5_20261106_tcp_geometry_gripper_recalibrated_155358_startup_seed_fix_diagnostic_monitor_fix_recording_commit_global_timeline_v16_async_writer_single_feedback_owner_camera_startup_guard_clean_startup_counters_continuous_limit_guard_available_disabled",
+  "status": "TCP mesh geometry corrected and real IK frame selected; no physical TCP measurement or stability revalidation",
+  "operator_feedback": "Previous soft_ff still sometimes moved too fast; lower speed and acceleration requested.",
+  "reference_telemetry": "xr_teleop/rebot_b601_teleop/logs/stability_reengage_v3_scale08.csv",
+  "reference_session": "No hardware session for this candidate yet.",
+  "launch_args": [
+    "--scale-factor",
+    "0.8",
+    "--enable-gripper",
+    "--enable-camera",
+    "--enable-record",
+    "--enable-hold-transfer",
+    "--control-rate-hz",
+    "50",
+    "--mit-kp",
+    "33.0",
+    "--mit-kd",
+    "20.0",
+    "20.0",
+    "20.0",
+    "2.0",
+    "2.0",
+    "2.0",
+    "--mit-ki",
+    "0.0",
+    "--shaper-vmax",
+    "0.6",
+    "--smooth-velocity-limit",
+    "--arm-amax",
+    "1.5",
+    "1.5",
+    "1.5",
+    "1.25",
+    "1.25",
+    "1.25",
+    "--arm-jmax",
+    "100",
+    "100",
+    "100",
+    "50",
+    "50",
+    "50",
+    "--arm-dynamic-friction-rate",
+    "4.0",
+    "--arm-omega",
+    "7.5",
+    "--urdf-path",
+    "/home/fsh/zhaohao/rebotarm/xr_teleop/assets/reBot_Arm_DM/urdf/ReBot_Arm_DM.urdf",
+    "--ee-frame",
+    "gripper_tcp",
+    "--no-continuous-limit-guard",
+    "--no-ik-step-guard"
+  ],
+  "record_notes": "Single-variable omega test: arm omega13 to7.5; vmax0.6 amax1.5/1.25 jmax100/50 dynamic friction envelope4Nm/s kp33 scale0.8 unchanged. Gripper and simulation unchanged. Model TCP geometry corrected to[0.028544,0,-0.000671]m relative end_link; real IK gripper_tcp; physical calibration not performed. Gripper re-taught20261106_1553: open-1.7629890441894531 closed4.168573379516602; open guard0.02rad. Operator-positioned, not yet motion-verified. Built-in diagnostic-only gripper monitor; no whole-arm shutdown from telemetry. Contact transitions logged. Monitor fix offline validated, physical verification pending. Episode lifecycle: recording writes .tmp; explicit successful save publishes closed .h5; interrupted/failed recordings retain .tmp; discard deletes temporary file. Schema1.6: continuous raw camera streams and every state snapshot in streams/, sorted global timeline/ and nearest real-state indices. Strict8ms pairing only limits derived legacy view. Shared parent clock mapping. No interpolation. Full teleop process not yet revalidated on hardware. Real recorder uses dedicated HDF5 writer process; control only snapshots/enqueues. Pending payload budget64MiB and250samples; overload aborts episode as .tmp without blocking/unloading robot. Successful B-save publishes .h5 after queued data drains. Button boundary timestamps preserved. Offline and paced replay validated; new complete live teleop not yet restarted. Single feedback owner: control tick reads once before command; IK consumes published feedback and publishes completed joint target atomically. IK uses monotonic deadlines; no duplicate outer pre-hook. streams/state/feedback_sequence counts host read cycles, not hardware motor timestamps. Offline14/14 checked; full live timing verification pending. Camera startup: require5 consecutive frames with valid advancing exposure timestamps; bounded3attempts, targeted camera reset on retry. All configured cameras must pass combined live-frame acceptance before motor enable. B-start requires current fresh frames. Camera-only3cycles passed incl real D405 no-frame recovery;15/15 offline suites. Not an unconditional hardware reliability guarantee. Next-start refinement: discard pre-episode startup backlog and separate its overwrite counters from recording-time loss; no runtime counter resets during an episode. Source compatibility refresh20261107: continuous_limit_guard=False; original controller gains, motion limits and legacy limit behavior retained. Adaptive IK step guard explicitly disabled; numerical control parameters retained.",
+  "parameters": {
+    "scale": 0.8,
+    "control_rate_hz": 50,
+    "kp": 33.0,
+    "kd_requested": [
+      20.0,
+      20.0,
+      20.0,
+      2.0,
+      2.0,
+      2.0
+    ],
+    "kd_protocol_clipped": [
+      5,
+      5,
+      5,
+      2,
+      2,
+      2
+    ],
+    "ki": 0.0,
+    "shaper_vmax": 0.6,
+    "shaper_amax": [
+      1.5,
+      1.5,
+      1.5,
+      1.25,
+      1.25,
+      1.25
+    ],
+    "shaper_jmax": [
+      100,
+      100,
+      100,
+      50,
+      50,
+      50
+    ],
+    "shaper_omega": 7.5,
+    "gravity_feedforward_scale": 0,
+    "hold_transfer": true,
+    "resume_policy": "lock_joint_reference_until_xr_motion_v3",
+    "gripper_open_rad": -1.7629890441894531,
+    "gripper_closed_rad": 4.168573379516602,
+    "gripper_command_min_rad": -1.742989044189453,
+    "gripper_command_max_rad": 4.168573379516602,
+    "gripper_kp": 20.0,
+    "gripper_kd": 1.5,
+    "gripper_ki": 0.0,
+    "gripper_vmax": 4.5,
+    "camera_sync_tol_s": 0.008,
+    "cameras": [
+      {
+        "serial": "233722070853",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "mount": "base",
+        "rotate": 0
+      },
+      {
+        "serial": "412622270826",
+        "width": 848,
+        "height": 480,
+        "fps": 30,
+        "mount": "wrist",
+        "rotate": 180
+      }
+    ],
+    "state_interpolation": false,
+    "smooth_velocity_limit": true,
+    "dynamic_friction_rate_nm_s": 4.0,
+    "dynamic_friction_source": "execution_reference_velocity_only",
+    "ee_frame": "gripper_tcp",
+    "tcp_offset_m": [
+      0.028544,
+      0,
+      -0.000671
+    ],
+    "urdf_path": "xr_teleop/assets/reBot_Arm_DM/urdf/ReBot_Arm_DM.urdf",
+    "continuous_limit_guard": false,
+    "ik_step_guard": false
+  },
+  "nested_repository_head": "237020a0508c0f87de1ba623340f432927bbfe4b",
+  "source_sha256": {
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/config.py": "4e17cbb3a01cc536b697a6276a2f47ad3fa185817debf7b28ed208f9c1bafe64",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/hardware_controller.py": "2c1ad26292bf79f0fa1c8c9295fd25bcc1f5d102e5d81aca19a6438bfdbeac41",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/joint_controller.py": "c8d8fb71a68343eb185bcbecd87b1c624c6b22d0373aa554eab8db53712e09dc",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/reference_shaper.py": "836ab12bb391a062bff3545a90592e3d24e42936d8dcc4542b213b615a03fdd4",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/safety.py": "eb7f5841d5cdd5a9bb8f619ccd8cb35e15c829b88a253762f4820715aab90663",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py": "f76ecda129bd8070c83ca12272c92f761bf2d7b039aa786c91ba2f416fc31231",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/camera.py": "6d6cbdd81cbd1825406ed70fba2b6bb016c38ab9ffeca63909a69b5cb1a49d2b",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/camera_process.py": "8468eb5282319c0f00426b2748198c7de7b81e3856373cca6da3a39ced3ff4de",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/shm_frames.py": "3b4de749697c5ea7ee615f7842978223162fde82364a4796d4f8f904bfaf5c3c",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/gravity_ff.py": "5b8e8dff629b63fed6c3f1c8e2e2c003eac9003168bb4204df5ffee06c46061f",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/gravity_model.py": "90ee92dffb9c05132cc5a2011f4930777fe96d8a22c81815ee9b037ffaa553e1",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/interface/rebot_b601_dm_interface.py": "694d27f9b90d9ac993766ed075205d25f2c2afe4f9019557a46a08cc19fe0e7c",
+    "xr_teleop/rebot_b601_teleop/scripts/teleop_real.py": "6975df443ff79c09fe60aa95168a5fa05f816731abfd43e972a54f90b7cda9af",
+    "xr_teleop/assets/reBot_Arm_DM/urdf/ReBot_Arm_DM.urdf": "2d999e38aaeb73585f304e6bc01855f2c4926f3fbac328b4ef4aaa5f09fc612f",
+    "reBotArm_control_py/config/rebotarm_dm.yaml": "9fe04d4020265761849460a8bbf3c14c9a3c62ba76d8d79d28098295c7bba83d",
+    "reBotArm_control_py/reBotArm_control_py/actuator/rebotarm.py": "7c7de6c006f1efe09b173e7f2bc09fe9a1861573ab5800c6f61a6a34bc1ff8dc",
+    "reBotArm_control_py/config/rebotarm.yaml": "ea2a2db94f0b7eeef059603f80328234714839aa907c6cf42d3864be4a035444",
+    "reBotArm_control_py/reBotArm_control_py/controllers/rebotarm_endpose_controller.py": "572a1f4bfdba0b702f247cc7cdac3c8d306e0f9e858fffce67eda55541549229",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/velocity_guard_shaper.py": "2cec158189fa437a1f4e9eb6405318aac15efa41b9a2c170b7976a1709f140d8",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/gripper_monitor.py": "52d8534cc21af2e5bf595b954aebfaa7d01376407d567868065d12a8f86bfb20",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/global_timeline.py": "62cdf712fed4c550a062e7ca3a521415e71818cbf6e5b88a7e603bd6305daf1d",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/timebase.py": "562c838d12e173af73999c389068417847daf8b64749002f470f35f26ce5ae6a",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/async_recorder.py": "135f04cdcd1ad05dc897e5fea4271391a85ac83ba019008de115cc30eb76ec67",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/camera_startup.py": "954ccc5543b907ed3f906a5547d8ff499beb41cfc8fba56b87d7bc6c640ab2f3",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/continuous_limit_guard.py": "b9ae2434a6a39f49e74fcb437d09b0c0b4bcc6f428cf6e8d2d4c7a3654645f80",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/ik_step_guard.py": "1391adbe5c35b68486840f6e2f5e6b7e755d1fce9501d63509f5928229547df7",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/__init__.py": "17c70c60b3b14b35ce42bfeb86394fcd5804a5daf6ad4151493b31912d03e2b5",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/continuous_load_support.py": "58f814855f90e2170f0935b22c47d08a0502b54a87d44bf9e01ef0bf61c03ab6",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/continuous_load_test.py": "5f7053dc563981c9b8bbdde6868972b92c71db10f0ea4ae3c92b51d79f0e22bf",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/hardware_lifecycle.py": "2b5ea155a2cce21b2ee4cfe233184440b56f06a06d2ce46e61feeb538cd76bc0",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/interface/__init__.py": "40b1981c128f658e3970cc4e00684248c5d1f56604d4d3c30ee2cfe8049556b1",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/mit_delivery.py": "06c99c5db3b4b3a9e2e607d13c9559b5632428b252c53e29f731dc93a9460f41",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/modal_velocity_feedback.py": "a812d3db31b21de812038e769e17aa9e1ad8da5e711122c094241a205411b91b",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/motion_friction.py": "70510dbf605281d9821886fa0914bf0212dc746f90b1fdddc6f5aee89b3663d7",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/offline_dynamics.py": "13af31d58f393fdf3058df04e14471010777c5bb343caf5200eb36a16dc17a19",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/placo_sim_controller.py": "01a4ed28371e5f718a97ec6d4ccf44e00364cb0abfbd74555313caa301522957",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/pose_error_ik.py": "7d48ec9d0aa64ffb6f15fc72a88174650221bf6920f839bd072bc85b8645dc83",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/supervised_sync_test.py": "f73900d555c7200dd2c7493209a98ef5017b1ed1d324f464ee32f2ea5299d987",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/synchronized_reference_shaper.py": "6fafcd02de766c396cb447485f178e1b69591cc2af88e05b253f20aa4c7cc4c0",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/task_space_reference_shaper.py": "f556d7f58b7430aac303728e6ae48c67d83c55c671c17b8d71bc03a28bc24765",
+    "xr_teleop/rebot_b601_teleop/scripts/start_recording.py": "fe35cbbc813227a5da40619acda501de59d748000c21d8c8a2097bd3a18fade3",
+    "xr_teleop/rebot_b601_teleop/scripts/start_synchronized_test.py": "49f1e58d897042374270f861feedda4425e89152a80e718121a8c43d109f8d55",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/feedback_acquisition.py": "95c16dfdee5d82c57f4009257bd25c851e9bb73a4f984d4f678f828326dc15e1",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/feedback_record.py": "241a4b6ef3007af19f42064f1adb9849401770d3a68528ddf46a1b8e310f6d9d",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/diagnostic_io.py": "0b32600e974b61cd7df462e5eac8b97a8e5fd3b75998d797c01addfd8a8340ac",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/async_telemetry.py": "fdd0b628befe69b81aa8cac06ac2ff295e90b0a1da6047624204b2ad4b79cad2",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/binary_gripper.py": "d52054b36de0197dd008081a8b2aa326bba414cd2dcfe4e368adfb74b70273cb",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recording_layout.py": "3cf55e67bf0f012bd69cd687e7f8ad30c3c04cf0b2e7327d40a2290f415d44f5",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/image_layout.py": "659d962f535439e230bea8c4c5195ac738a15bf6fdbfdd33980c4c09e41dd751",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/camera_pairing.py": "d1494b8d066d1af1990512bd7d087f4eef86a8bcca432cbc3623045981045ae1",
+    "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/wrist_recording.py": "57f7e7cdc71e9c06263a061bdb03f6ffa26de56d4d6a2c24fb61dcd490186772"
+  },
+  "limitations": [
+    "Host feedback-read timestamps are not motor hardware sample timestamps.",
+    "Free-running RGB cameras are not hardware synchronized. Strict 8ms acceptance may leave gaps.",
+    "SDK process teardown can still abort after motor disable and telemetry close.",
+    "Underlying motorbridge version and hardware/firmware state are not locked by source hashes."
+  ],
+  "environment_observed": {
+    "python": "3.12.15",
+    "numpy": "2.3.5",
+    "motorbridge": "0.5.6",
+    "placo": "0.10.1",
+    "meshcat": "0.3.2",
+    "tyro": "1.0.16",
+    "h5py": "3.16.0",
+    "pyrealsense2": "2.58.4.10922",
+    "pin": "3.8.0",
+    "xrobotoolkit_sdk": "1.0.2"
+  },
+  "root_repository_head": "c037a2f1d7d785453e2aa22d2f1f8dd67c41064c",
+  "nested_repository_has_uncommitted_changes": true,
+  "parent_profile": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261108_transport_reviewed/omega75.json",
+  "parent_profile_sha256": "b1f27063d3e88c17bcd865996e695fdb8bb98ef9870f297fc2954f1feb20222b",
+  "compatibility_note": "Offline-reviewed transport/cache, lifecycle, recording and diagnostic changes. Every launch argument and parameter is identical to the parent. No friction, reserve or reference trial selected by ordinary profiles. Hardware validation remains false.",
+  "offline_comparison": "xr_teleop/rebot_b601_teleop/logs/friction_transition_comparison.json",
+  "validation_note": "Omega7.5 with vmax0.6 and amax1.5/1.25: offline step sweep observed approximately0.007deg overshoot; hardware feel under assessment, not yet accepted.",
+  "gripper_calibration_records": [
+    "xr_teleop/rebot_b601_teleop/logs/gripper_open_readonly_20261106_155358.json",
+    "xr_teleop/rebot_b601_teleop/logs/gripper_closed_readonly_20261106_155308.json"
+  ],
+  "startup_fix_validation": "Offline only: initialize gripper shaper from measured position. Physical encoder/mechanical drift cause remains unverified.",
+  "monitor_validation": "10/10 offline suites passed; both interrupted sessions replayed without warnings. Monitor never signals/disables hardware. Single peaks recorded only; >0.7Nm sustained >=100ms warns. Existing contact control retained. Not hardware validated.",
+  "global_timeline_validation": "12/12 offline suites; 30s read-only real SHM+telemetry archive verified 1500 states+1799 images=3299 events, no reader loss/torn. Full new teleop process not started.",
+  "async_writer_validation": "13/13 offline suites; stalled writer, overload, worker failure, immutable snapshots and FIFO save/discard/shutdown. 10s paced recorded-payload replay:503states+302frames/camera; submit P95 .289ms/max .507ms. Full live control timing validation pending.",
+  "feedback_owner_validation": "14/14 offline suites. 100 control ticks=100 feedback reads despite repeated IK updates; recording FK independent of solver warm start; commands ignore mutable intermediate solver state; feedback sequence persisted. No real robot commands during implementation.",
+  "migration_validation": "logs/session_20261108_173736_ep0001_quality/profile_migration_audit.json",
+  "validated_for_hardware": false,
+  "feedback_contract_note": "Optional ordered batch API and real recording1.8 provenance. Ordinary launch_args and parameters unchanged; no new SDK, feedback mode, friction or reference trial selected automatically.",
+  "submission_support_review": {
+    "scope": "Optional carried-friction submission provenance and conservative recovery; ordinary controller has no projection callback.",
+    "projection_enabled": false,
+    "physical_projection_validated": false,
+    "launch_args_unchanged": true,
+    "parameters_unchanged": true,
+    "source_changes": {
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/mit_delivery.py": {
+        "before": "8e364cfd074c439b24898ad1548922c163a6ff9a1b948a5576fce598c2e94f73",
+        "after": "06c99c5db3b4b3a9e2e607d13c9559b5632428b252c53e29f731dc93a9460f41"
+      },
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py": {
+        "before": "1fd58536f0837c252ae46548ec97640541845d8effd2aa658320c2e39bdb72f4",
+        "after": "eee3a56c37de5ee0d1eb1b189bbd8078f736767e2ac5bfe7c3df1f0a8b710405"
+      }
+    }
+  },
+  "accepted_launcher_compatibility": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261109_support_submission_reviewed/omega75.json",
+    "parent_sha256": "86bca95e27cabcb17d5416d3fe2cde92a5e89096ad89de22228b7f84d45eacb5",
+    "changed_fingerprint_only": "xr_teleop/rebot_b601_teleop/scripts/start_recording.py",
+    "previous_launcher_sha256": "eee3a56c37de5ee0d1eb1b189bbd8078f736767e2ac5bfe7c3df1f0a8b710405",
+    "numeric_parameters_and_launch_args_unchanged": true
+  },
+  "compact_recording_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_accepted_launcher_compat/omega75.json",
+    "parent_sha256": "03294fb2be7f51fc4c9feb3e908efc19424229b643ea3d3a979c8920b24dc9cb",
+    "control_parameters_and_launch_args_unchanged": true,
+    "storage_only_change": "Schema1.9 omits diagnostics, metadata and flags for real-arm episodes."
+  },
+  "binary_gripper_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_compact_recording_compat/omega75.json",
+    "parent_sha256": "e6e592bbb7ea48b2faf92503b76014c9d498dd81ffc09ed30444fdce7fa52c0f",
+    "control_parameters_and_launch_args_unchanged": true,
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/global_timeline.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/hardware_controller.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py"
+    ],
+    "gripper_binary_mapping": "0=open,1=close; existing force/contact path retained"
+  },
+  "packed_obs_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_binary_gripper_compat/omega75.json",
+    "parent_sha256": "f48ab4bd6bfb0c3742d7d0d8f00f2230961845ff86a60bca3aa75c5019e5a943",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recording_layout.py"
+    ],
+    "physical_control_and_arguments_unchanged": true
+  },
+  "named_image_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_packed_obs_compat/omega75.json",
+    "parent_sha256": "b0d0513ebdc77e8b02b8c0533f9821848f2c809b9265f2ab00f2e5653f9a0624",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/global_timeline.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py"
+    ],
+    "physical_control_and_arguments_unchanged": true
+  },
+  "action_input_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_named_images_compat/omega75.json",
+    "parent_sha256": "9a056f11e95230663e79ca67bae0fe1254af9b11e6472853f9a157d663b4ed2a",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/hardware_controller.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py"
+    ],
+    "physical_control_and_arguments_unchanged": true
+  },
+  "packed_action_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_action_input_compat/omega75.json",
+    "parent_sha256": "ced91eef962538824202540a90d364db37f3ed8704e2210ebaf8699b2b2a32fa",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recording_layout.py"
+    ],
+    "physical_control_and_arguments_unchanged": true
+  },
+  "obs_action_only_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_packed_action_compat/omega75.json",
+    "parent_sha256": "d6e1caf5989ee3934e1ab36ea1a386ae5e66ca2af7978c4bb30afcf51cb47e6a",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/global_timeline.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recording_layout.py"
+    ],
+    "physical_control_and_arguments_unchanged": true
+  },
+  "direct_eef_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_obs_action_only_compat/omega75.json",
+    "parent_sha256": "640455a8907c5e3075094e607f600e031e33162682ceddc150e263484d52b9a3",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recording_layout.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py"
+    ],
+    "physical_control_and_arguments_unchanged": true
+  },
+  "paired_only_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_direct_eef_compat/omega75.json",
+    "parent_sha256": "51f761692d71147d7c7762ea53dd539a665366c23c269a25edccc74c3be3c342",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recording_layout.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py"
+    ],
+    "physical_control_and_arguments_unchanged": true
+  },
+  "paired_timestamp_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_paired_only_compat/omega75.json",
+    "parent_sha256": "9937a25239c1463df3f41c366d0d2ec7dafdf0ac64c03fed01b827f79bdb3e81",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recording_layout.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py"
+    ],
+    "physical_control_and_arguments_unchanged": true
+  },
+  "reference_roundoff_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_paired_timestamp_compat/omega75.json",
+    "parent_sha256": "96b6ff84aa40cadbc544793c432692539383bb5c69fb7a278916327b63629b77",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/synchronized_reference_shaper.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/task_space_reference_shaper.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py"
+    ],
+    "gains_limits_and_mapping_unchanged": true,
+    "hardware_validation": false
+  },
+  "arm_velocity_api_migration": {
+    "parent": "xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_reference_roundoff_compat/omega75.json",
+    "parent_sha256": "48417c2408088006df9dc85831250e0f2208c9bcdf7eb9d545a5f914b451aab2",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/hardware_controller.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/joint_controller.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/teleop_real.py"
+    ],
+    "historical_profile_parameters_and_launch_args_unchanged": true
+  },
+  "pairing_quality_migration": {
+    "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_arm_vmax07_compat/omega75.json",
+    "parent_sha256": "979690c75cc5cde4c4604f15e9bf5051c6fc9c94b37511e95f2ce71b835ebf0c",
+    "reviewed_source_changes": [
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/async_recorder.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/camera_startup.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/hardware_controller.py",
+      "xr_teleop/rebot_b601_teleop/rebot_b601_teleop/recorder.py",
+      "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+      "xr_teleop/rebot_b601_teleop/scripts/start_recording.py"
+    ],
+    "hardware_verified": false,
+    "launch_args_changed": false,
+    "episode_schema_changed": false
+  },
+  "pairing15ms_migration": {
+    "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_pairing_quality_compat/omega75.json",
+    "parent_sha256": "346ac3d62840ad14abda9af9b0a9911eb242bd924ac97ac72436421e7c6c68dd",
+    "real_tolerance_ms": 15,
+    "simulation_tolerance_ms": 8,
+    "launch_args_changed": false,
+    "other_quality_thresholds_changed": false,
+    "hardware_verified": false
+  },
+  "wrist_recording_migration": {
+    "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_pairing15ms_compat/omega75.json",
+    "parent_sha256": "1d77de585d6be846663f54418bc0a965510f72f730323e1867a8fb4603cb4658",
+    "policy": "wrist_nearest",
+    "base_reuse_allowed": true,
+    "exposure_gate": false,
+    "launch_args_changed": false,
+    "robot_parameters_changed": false,
+    "simulation_changed": false,
+    "hardware_verified": false
+  },
+  "release_action_latch_migration": {
+    "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_wrist_nearest_compat/omega75.json",
+    "parent_sha256": "7c37be9207ea9afc82c57c8578f8f25c877bfe5f63c967e6a034a9893b07a2ce",
+    "action_on_release": "last_consumed_tracking_goal",
+    "low_level_stop_reference_separate": true,
+    "reengagement_changed": false,
+    "launch_args_changed": false,
+    "hardware_verified": false
+  },
+  "action_reengage_anchor_migration": {
+    "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_release_action_latch_compat/omega75.json",
+    "parent_sha256": "39835685610f1804919cd36e3a13352c9020ad6264cfb6c15113e1ad803fb810",
+    "new_entry_anchor": "retained_action_and_its_FK_in_continuous_load_entry",
+    "launch_args_changed": false,
+    "hardware_verified": false
+  },
+  "release_finish_support_migration": {
+    "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_action_reengage_anchor_compat/omega75.json",
+    "parent_sha256": "41a6a69a74470ee10e7d58de541a455db862fa3419a0bc6ef194891e2e868e3d",
+    "feature_enabled": false,
+    "launch_args_changed": false,
+    "hardware_verified": false
+  },
+  "tracking_response_support_migration": {
+    "parent": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/runtime_20261110_release_finish_compat/omega75.json",
+    "parent_sha256": "d8d91d093550b85898799ca71341fdc4cb9901970de69122d269a381b9dff23c",
+    "feature_enabled": false,
+    "launch_args_changed": false,
+    "hardware_verified": false
+  },
+  "runtime_source_parent": {
+    "path": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/runtime_20261111_accepted_v5/omega75.json",
+    "sha256": "9b88dff2cea21714abeaeafad22b3764512e64247236a9240456c66b748698fd"
+  },
+  "dataset_path_migration": {
+    "old_root": "/home/fsh/zhaohao/rebotarm/xr_teleop/datasets",
+    "new_root": "/home/fsh/zhaohao/rebotarm/datasets",
+    "control_parameters_unchanged": true,
+    "audit_report": "/home/fsh/zhaohao/rebotarm/deploy/var/datasets_project_root_current.json"
+  }
+}

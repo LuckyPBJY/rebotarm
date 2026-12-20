@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "purpose": "Inference-only, joint-space fruit task",
+  "target": {
+    "os": "Ubuntu 22.04",
+    "cpu": "x86_64",
+    "gpu": "NVIDIA RTX 5080",
+    "compute_capability": "12.0"
+  },
+  "profiles": {
+    "baseline": {
+      "step": 130000,
+      "checkpoint": "../checkpoints/pick fruits and put them in the basket/baseline_130000",
+      "model_config": "configs/model_baseline.json",
+      "normalization_sha256": "0002f14512ab4be12d61b0226b55bae67273b82a65d780427778700a993b2d8d"
+    },
+    "rtc": {
+      "step": 67500,
+      "checkpoint": "../checkpoints/pick fruits and put them in the basket/rtc_67500",
+      "model_config": "configs/model_rtc.json",
+      "normalization_sha256": "0002f14512ab4be12d61b0226b55bae67273b82a65d780427778700a993b2d8d"
+    }
+  },
+  "robot_config": "configs/robot.json",
+  "engine": "JAX",
+  "batch_size": 1,
+  "denoising_steps": 10,
+  "action_horizon": 50,
+  "control_hz": 30,
+  "prompt": "pick fruits and put them in the basket",
+  "action_space": "six absolute joint position targets and one gripper value",
+  "selection_criterion": "Common d=0 offline action NMSE; RTC67500 supersedes unqualified RTC15000 recommendation",
+  "runtime_note": "Original dependencies reused; JAX/Flax/CUDA adapted in isolated copy for Blackwell; PyTorch CPU for import compatibility",
+  "unknown_robot_bindings": [
+    "joint names/order mapping to SDK",
+    "joint units/sign/zero",
+    "gripper0/1 physical meaning",
+    "camera device identities/calibration",
+    "SDK limits and stop/reset implementation"
+  ],
+  "validation": {
+    "status": "build validation passed; RTX 5080 on-device validation required",
+    "rtx5080_tested": false,
+    "tested_gpu": "NVIDIA H100 80GB HBM3",
+    "gpu_job_id": 829294,
+    "gpu_job_state": "COMPLETED 0:0",
+    "jax_allocator_limit_bytes": 12751405562,
+    "checks_passed": [
+      "training input/output transform parity",
+      "CUDA sm_120 PTX assembly",
+      "JAX GPU bfloat16 JIT",
+      "baseline and RTC finite (50,7) inference",
+      "RTC physical prefix exact preservation",
+      "WebSocket round trip",
+      "directory relocation with CPU doctor",
+      "dependency consistency"
+    ],
+    "hardware_commands_sent": false,
+    "scope": "No physical robot or task success validation; actual RTX5080 speed/memory must be measured on destination"
+  }
+}

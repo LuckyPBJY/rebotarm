@@ -1,0 +1,26 @@
+{
+  "policy": "rtc",
+  "load_seconds": 6.361543696839362,
+  "cold_infer_seconds": 15.283848511055112,
+  "warm_infer_seconds": 0.09082179609686136,
+  "shape": [
+    50,
+    7
+  ],
+  "finite": true,
+  "rtc_prefix_check": "exact",
+  "device": "cuda:0",
+  "device_memory": {
+    "num_allocs": 1985,
+    "bytes_in_use": 7090303232,
+    "peak_bytes_in_use": 7296945408,
+    "largest_alloc_size": 2415919104,
+    "bytes_limit": 12751405562,
+    "bytes_reserved": 0,
+    "peak_bytes_reserved": 0,
+    "largest_free_block_bytes": 0,
+    "pool_bytes": 8587837440,
+    "peak_pool_bytes": 8587837440
+  },
+  "scope": "Offline sample; no hardware commands"
+}

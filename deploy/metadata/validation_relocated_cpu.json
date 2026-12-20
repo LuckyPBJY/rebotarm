@@ -1,0 +1,30 @@
+{
+  "python": "3.11.17 (main, Oct 14 2026, 01:05:33) [Clang 23.1.3 ]",
+  "prefix": "/data/user/hzhao688/zhaohao/pro/rebot/deployment/fruit_pi05_relocation_test/runtime/venv",
+  "machine": "x86_64",
+  "libc": [
+    "glibc",
+    "2.28"
+  ],
+  "openpi_path": "/data/user/hzhao688/zhaohao/pro/rebot/deployment/fruit_pi05_relocation_test/code/openpi/src/openpi/__init__.py",
+  "client_path": "/data/user/hzhao688/zhaohao/pro/rebot/deployment/fruit_pi05_relocation_test/code/openpi/packages/openpi-client/src/openpi_client/__init__.py",
+  "versions": {
+    "jax": "0.6.2",
+    "jaxlib": "0.6.2",
+    "jax-cuda12-plugin": "0.6.2",
+    "flax": "0.10.6",
+    "orbax-checkpoint": "0.11.13",
+    "torch": "2.7.1+cpu",
+    "torchvision": "0.22.1+cpu",
+    "nvidia-cuda-runtime-cu12": "12.8.90",
+    "nvidia-cudnn-cu12": "9.8.0.87"
+  },
+  "torch_cuda": null,
+  "torch_cpu_is_intentional": true,
+  "input_transform_matches_training_reference": true,
+  "absolute_joint_output_transform_matches_reference": true,
+  "sm120_ptx_assembly": "passed",
+  "mode": "cpu",
+  "target_hardware": "RTX5080",
+  "target_hardware_tested": false
+}

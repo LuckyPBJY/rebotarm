@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>reBot · Episode 数据查看器</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+  <symbol id="icon-prev" viewBox="0 0 24 24"><path d="M6 5v14m12-14L8 12l10 7Z"/></symbol>
+  <symbol id="icon-next" viewBox="0 0 24 24"><path d="M18 5v14M6 5l10 7-10 7Z"/></symbol>
+  <symbol id="icon-file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8m-8 4h6"/></symbol>
+  <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 10 6-10 6L2 9Zm-10 10 10 6 10-6M2 17l10 6 10-6"/></symbol>
+  <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M6 15l5-7 4 4 6-8"/></symbol>
+  <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L20 5"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="icon-copy" viewBox="0 0 24 24"><path d="M8 8h12v13H8ZM16 8V3H3v13h5"/></symbol>
+</defs></svg>
+<aside class="sidebar">
+  <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="m16 3 12 7v13l-12 7-12-7V10Z"/><path d="m10 21 6-13 6 13m-10-4h8"/></svg></span><span>reBot<span class="brand-sub">DATA STUDIO</span></span></a>
+  <div class="workspace-label">工作空间</div>
+  <div class="nav-item selected"><svg><use href="#icon-chart"/></svg><span>Episode 查看器</span><span class="nav-dot"></span></div>
+  <button class="nav-item" id="fields-nav"><svg><use href="#icon-layers"/></svg><span>保存字段</span></button>
+  <div class="sidebar-rule"></div>
+  <div class="workspace-label files-title">已载入文件 <span id="file-count">—</span></div>
+  <div id="episodes" class="episodes"></div>
+  <div class="sidebar-bottom"><span class="green-dot"></span><span>本地运行 · 只读访问</span><p>离线查看采集记录<br>不连接机械臂或相机设备</p></div>
+</aside>
+<main>
+  <header class="page-header"><div><div class="breadcrumb">遥操作数据 <span>/</span> Episode 回放</div><div class="title-row"><h1 id="filename">正在载入…</h1><span class="file-type">HDF5</span></div><p id="session-name" class="session-name">读取文件信息</p></div><div class="header-actions"><span class="offline-badge"><span></span>离线数据</span><button id="fields-button" class="button"><svg><use href="#icon-layers"/></svg>字段说明</button></div></header>
+  <div id="error" class="error-box" hidden></div>
+  <div id="content" hidden>
+  <section class="stats-grid" aria-label="数据概览">
+    <article class="stat"><div class="stat-label">保存样本 <svg><use href="#icon-layers"/></svg></div><div class="stat-value" id="stat-rows">—</div><div class="stat-note" id="stat-size">配对记录</div></article>
+    <article class="stat"><div class="stat-label">采样时间跨度 <svg><use href="#icon-clock"/></svg></div><div class="stat-value" id="stat-duration">—</div><div class="stat-note" id="stat-interval">首条至末条记录</div></article>
+    <article class="stat gap-stat"><div class="stat-label">最长时间空档 <span class="tiny-alert">!</span></div><div class="stat-value" id="stat-gap">—</div><div class="stat-note" id="stat-gap-count">检查真实时间连续性</div></article>
+    <article class="stat"><div class="stat-label">数值完整性 <svg><use href="#icon-check"/></svg></div><div class="stat-value health-value" id="stat-health">—</div><div class="stat-note" id="stat-fields">所有字段行数一致</div></article>
+  </section>
+  <div class="section-heading"><h2>双相机画面</h2><span><span class="sync-dot"></span>同一条记录 · 无补帧</span></div>
+  <section class="camera-grid">
+    <article class="camera-card"><header><div><span class="camera-icon"><svg><use href="#icon-camera"/></svg></span><strong>基座相机</strong><code>base_camera</code></div><span id="base-resolution" class="resolution">—</span></header><div class="camera-image"><img id="base-image" alt="基座相机当前帧"><div class="camera-placeholder" id="base-placeholder">正在读取画面</div><span class="frame-overlay" id="base-frame">—</span></div></article>
+    <article class="camera-card"><header><div><span class="camera-icon wrist"><svg><use href="#icon-camera"/></svg></span><strong>腕部相机</strong><code>wrist_camera</code></div><span id="wrist-resolution" class="resolution">—</span></header><div class="camera-image"><img id="wrist-image" alt="腕部相机当前帧"><div class="camera-placeholder" id="wrist-placeholder">正在读取画面</div><span class="frame-overlay" id="wrist-frame">—</span></div></article>
+  </section>
+  <section class="playback-panel" aria-label="回放控制">
+    <div class="playback-heading"><div><strong>同步浏览</strong><span id="frame-counter" class="muted">—</span></div><span class="time-counter"><b id="current-time">00:00.000</b><span>/</span><span id="total-time">—</span></span></div>
+    <div class="scrubber"><canvas id="timeline" aria-label="实际时间线，着色区域为数据空档"></canvas><input id="seek" aria-label="按实际时间定位" type="range" min="0" max="1" step="0.001" value="0"></div>
+    <div class="timeline-ticks" id="timeline-ticks"></div>
+    <div class="playback-controls"><div class="transport"><button class="icon-button" id="previous" title="上一条记录（←）" aria-label="上一条记录"><svg><use href="#icon-prev"/></svg></button><button class="play-button" id="play" title="播放 / 暂停（空格）" aria-label="播放"><svg><use href="#icon-play"/></svg></button><button class="icon-button" id="next" title="下一条记录（→）" aria-label="下一条记录"><svg><use href="#icon-next"/></svg></button><select id="speed" aria-label="播放倍速"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1× 播放</option><option value="2">2×</option></select><label class="skip-label"><input type="checkbox" id="skip-gaps" checked>跳过空档</label></div><div class="frame-input"><span>定位行号</span><input type="number" id="row-input" aria-label="行号，从0开始" min="0" value="0"><button id="go-row" class="text-button">跳转 →</button></div></div>
+    <div class="gap-notice" id="gap-notice" hidden><span id="gap-message"></span><button id="jump-gap" class="text-button">跳到下一条记录 →</button></div>
+  </section>
+  <section class="analysis-grid">
+    <div class="curves-area"><div class="curves-toolbar"><div><h2>动作与实测对照</h2><span class="chart-hint">点击曲线定位画面</span></div><div class="chart-selectors"><select id="metric" aria-label="曲线数据"><option value="qpos">关节位置 · °</option><option value="qvel">实测关节速度 · rad/s</option><option value="qtau">实测关节力矩 · N·m</option><option value="pos">末端位置 · mm</option><option value="quat">末端姿态 · 四元数</option></select><select id="scope" aria-label="曲线显示范围"><option value="all">完整时间范围</option></select></div></div><div class="legend"><span><i class="obs-line"></i>实测状态 obs</span><span id="action-legend"><i class="action-line"></i>整形前目标 action</span><span class="gap-key"><i></i>无采样区间</span></div><div id="charts" class="charts-grid"></div><div class="gripper-card"><div class="chart-card-heading"><strong>夹爪开合</strong><span class="muted">0 张开 · 1 闭合</span></div><canvas id="gripper-chart" aria-label="夹爪实测与动作意图"></canvas></div></div>
+    <aside class="detail-column"><section class="panel snapshot"><div class="panel-heading"><h2>当前记录</h2><span id="snapshot-index" class="mini-badge">—</span></div><table><thead><tr><th>关节 / °</th><th>实测</th><th>目标</th></tr></thead><tbody id="joint-table"></tbody></table><div id="eef-position" class="eef-position"></div><div class="gripper-values"><span>夹爪实测 <b id="grip-obs">—</b></span><span>开合意图 <b id="grip-action">—</b></span></div></section><section class="panel events-panel"><div class="panel-heading"><h2>事件索引</h2><span class="mini-badge" id="event-count">0</span></div><div id="event-list" class="event-list"></div><p class="event-note">目标变化不等同于机械臂发生同等幅度的运动。</p></section></aside>
+  </section>
+  <footer><span id="file-path"></span><button class="icon-button" id="copy-path" title="复制文件路径" aria-label="复制文件路径"><svg><use href="#icon-copy"/></svg></button><span class="footer-note">原文件只读 · 时间戳为本行参考时刻</span></footer>
+  </div>
+</main>
+<dialog id="fields-dialog"><div class="dialog-heading"><div><span class="eyebrow">DATA SCHEMA</span><h2>本文件保存的字段</h2></div><button class="icon-button" id="close-fields" aria-label="关闭字段说明"><svg><use href="#icon-close"/></svg></button></div><p class="dialog-note">关节 qpos 为六轴角度 + 夹爪0/1；EEF 为位置3维 + 四元数 qw,qx,qy,qz + 夹爪0/1。关节速度与力矩的末位0为占位。</p><div class="field-table-wrap"><table class="field-table"><thead><tr><th>字段</th><th>维度</th><th>类型</th></tr></thead><tbody id="field-table"></tbody></table></div><p class="dialog-note">曲线中的关节角度已换算为度、末端位置换算为毫米；H5原始值保持不变。时间空档不插值、不补图像。</p></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

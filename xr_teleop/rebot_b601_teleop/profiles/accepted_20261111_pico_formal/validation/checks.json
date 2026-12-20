@@ -1,0 +1,62 @@
+[
+  {
+    "name": "check_formal_homing",
+    "exit_code": 0,
+    "tests": 7,
+    "elapsed_s": 3.684012762270868
+  },
+  {
+    "name": "check_accepted_v5_profile",
+    "exit_code": 0,
+    "tests": 5,
+    "elapsed_s": 2.042680155020207
+  },
+  {
+    "name": "check_coordinated_profile",
+    "exit_code": 0,
+    "tests": 4,
+    "elapsed_s": 0.34362435387447476
+  },
+  {
+    "name": "check_execution_profile",
+    "exit_code": 0,
+    "tests": 8,
+    "elapsed_s": 2.160092941019684
+  },
+  {
+    "name": "check_coordinated_execution",
+    "exit_code": 0,
+    "tests": 10,
+    "elapsed_s": 2.189952413085848
+  },
+  {
+    "name": "check_release_finish",
+    "exit_code": 0,
+    "tests": 7,
+    "elapsed_s": 2.366880629211664
+  },
+  {
+    "name": "check_action_reengagement",
+    "exit_code": 0,
+    "tests": 5,
+    "elapsed_s": 8.952996885869652
+  },
+  {
+    "name": "check_action_recording",
+    "exit_code": 0,
+    "tests": 2,
+    "elapsed_s": 3.8898439002223313
+  },
+  {
+    "name": "check_wrist_recording",
+    "exit_code": 0,
+    "tests": 11,
+    "elapsed_s": 0.33079962711781263
+  },
+  {
+    "name": "check_supervised_sync_test",
+    "exit_code": 0,
+    "tests": 9,
+    "elapsed_s": 0.2646888210438192
+  }
+]

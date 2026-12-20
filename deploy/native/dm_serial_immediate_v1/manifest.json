@@ -1,0 +1,11 @@
+{
+  "version": "dm_serial_immediate_v1",
+  "library": "libmotor_abi.so",
+  "sha256": "e23df3b618fcbefe0df47be1a4f948910ea95f5241e07d78e7036f1f412ff77f",
+  "base_sha256": "986f8c5ce730ac9d0f71bdd4c84851c65699daea67e3571b299eab9143a81f01",
+  "scope": "Inference only; one source change: motor_core/src/dm_serial.rs zero-timeout receive parses newly received complete bytes before returning None; bounded to one new OS read per nonblocking invocation.",
+  "source_change": [
+    "motor_core/src/dm_serial.rs"
+  ],
+  "abi_and_feedback_limits_unchanged": true
+}

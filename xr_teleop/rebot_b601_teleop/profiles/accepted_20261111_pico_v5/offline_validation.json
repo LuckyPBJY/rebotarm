@@ -1,0 +1,31 @@
+{
+  "offline_only": true,
+  "robot_accessed": false,
+  "motors_started": false,
+  "default_profile": "accepted_20261111_pico_v5",
+  "fingerprints_verified": true,
+  "operator_selected": true,
+  "exact_actual_run_control_arguments": true,
+  "archived_models_byte_identical": true,
+  "source_archive_verified": true,
+  "suites": [
+    {
+      "name": "check_accepted_v5_profile",
+      "tests": 5,
+      "exit_code": 0
+    },
+    {
+      "name": "check_coordinated_profile",
+      "tests": 4,
+      "exit_code": 0
+    },
+    {
+      "name": "check_execution_profile",
+      "tests": 8,
+      "exit_code": 0
+    }
+  ],
+  "preserved_prior_control_profiles": 20,
+  "previous_controller_stopped": true,
+  "formal_root_fault_repair_acceptance": false
+}

@@ -1,0 +1,45 @@
+RTC implementation validation — 2026-11-11
+
+Branch: feat/pi05-training-rtc
+Official base: 215abfb217dbac7d5f1273282331b9b1866c0479
+Environment: existing ../openarm/openpi/.venv, Python 3.11 / JAX 0.5.3.
+No new dependency environment or pretrained weights were downloaded.
+
+Final tests:
+  bash scripts/test_rtc.sh
+  9 passed, 407 warnings in 57.43s
+  Raw output: validation/rtc-tests.log
+
+The CPU subprocess is restricted to two allowed CPUs and BLAS thread counts to
+avoid the login node's per-user thread limit. The first unconstrained JAX run
+aborted during CPU compilation; the bounded runs completed normally.
+
+Coverage:
+- clean prefix, token timesteps, inclusive delay sampling, valid-target guarantee
+- loss and gradients exclude prefix, episode padding and padded action dimensions
+- actual Pi0/Gemma with reduced vision/vocabulary/width: finite gradients,
+  optimizer update, JIT sampling, exact prefix preservation, vanilla parity
+- Orbax model/Adam state save and restore, including valid checkpoint step zero
+- RTC manifest mismatch, normalization override and file tampering rejection
+- actual train.main using synthetic robot samples, followed by checkpoint resume
+- physical prefix conversion and inference through create_trained_policy
+- robot state/action mapping, absolute gripper/velocity dimensions, padding checks
+- asynchronous playback, queue alignment, late/stale/duplicate response rejection
+- invalid configs and unsupported PyTorch RTC rejection before model allocation
+
+Code checks:
+  Ruff check on all changed/new Python files: All checks passed!
+  Ruff format applied to all changed/new Python files.
+  git diff --check: passed.
+  bash -n scripts/test_rtc.sh: passed.
+  Configuration-only CLI check: validation/rtc-check.json.
+
+Limits:
+Synthetic samples and reduced test models do not validate full-size GPU memory,
+throughput, the future dataset/robot adapter, held-out task success or smoothness.
+The dataset adapter targets the currently installed LeRobot v2 API; another data
+format can be connected after it is provided. Hardware SDK/control-loop integration
+requires the new robot's interface and timing information.
+
+Usage and contracts: docs/training_time_rtc.md
+Robot JSON example: examples/rtc/robot.example.json (illustrative values only)

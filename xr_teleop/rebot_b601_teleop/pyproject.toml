@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rebot_b601_teleop"
+version = "0.1.0"
+description = "Pico 4 Ultra teleoperation for the reBot B601-DM arm (XR + placo IK + motorbridge)"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "placo",
+    "meshcat",
+    "tyro",
+    "xrobotoolkit_sdk",
+]
+
+[tool.setuptools]
+packages = ["rebot_b601_teleop", "rebot_b601_teleop.interface"]
+
+[tool.black]
+line-length = 120

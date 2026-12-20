@@ -1,0 +1,40 @@
+{
+  "metadata": {
+    "profile": "rtc",
+    "checkpoint_step": 67500,
+    "engine": "jax",
+    "action_space": "absolute_joint_positions",
+    "state_key": "obs/joints/qpos",
+    "camera_keys": [
+      "obs/images/base_camera",
+      "obs/images/wrist_camera"
+    ],
+    "action_dim": 7,
+    "action_horizon": 50,
+    "control_hz": 30,
+    "prompt": "pick fruits and put them in the basket",
+    "rtc": {
+      "mode": "trained",
+      "max_delay": 10,
+      "action_horizon": 50,
+      "action_dim": 7,
+      "control_hz": 30
+    }
+  },
+  "actions_shape": [
+    50,
+    7
+  ],
+  "finite": true,
+  "rtc_prefix_check": "exact",
+  "server_timing": {
+    "infer_ms": 123.38826060295105
+  },
+  "rpc_repeat": 10,
+  "roundtrip_ms": {
+    "median": 78.64525844343007,
+    "p95": 80.43490264099091,
+    "max": 81.07685437425971
+  },
+  "scope": "RPC protocol dry-run, no robot SDK or hardware commands"
+}

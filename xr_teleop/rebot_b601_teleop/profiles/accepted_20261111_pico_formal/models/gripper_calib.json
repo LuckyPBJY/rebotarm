@@ -1,0 +1,199 @@
+{
+  "_note": "夹爪开合标定记录。拆装会把电机零位平移（约一个完整行程 ~5.86 rad），但行程长度不变。每拆装一次都要重标一次。",
+  "calibrations": [
+    {
+      "date": "2026-10-06",
+      "source": "操作者手摆到正确姿式 + 读数（历史值，已写入 config）",
+      "closed_rad": 5.4412,
+      "open_rad": -0.4206,
+      "span_rad": 5.8618,
+      "status": "已生效于 config.GRIPPER_CLOSED_RAD / GRIPPER_OPEN_RAD"
+    },
+    {
+      "date": "2026-10-08",
+      "source": "夹爪拆开维修后重新标定",
+      "closed_rad": -0.359,
+      "closed_deg": -20.58,
+      "open_rad": -6.599,
+      "open_deg": -378.07,
+      "span_rad": 6.24,
+      "status": "已写入 config（GRIPPER_CLOSED_RAD=-0.3590 / GRIPPER_OPEN_RAD=-6.5990）",
+      "span_note": "本次测得跨度 6.240 rad，比上一次次标定的 5.862 rad 大 6.4%——因为这次是推到两个机械限位之间量，上次的全开是操作者手摆的'正确全开姿式'（未必顶到限位）。若全开显得过宽，可把 GRIPPER_OPEN_RAD 往回收（历史上就这么调过）。",
+      "read_by": "scripts/arm_link_check.py（只读、不使能，电机失能状态下手推）",
+      "observed": "新闭合值 -0.359 rad 与旧 OPEN -0.4206 rad 接近，差值 ≈ 5.86 rad ≈ 一个完整行程 → 与上次拆装现象一致（零位平移、行程不变）"
+    },
+    {
+      "date": "2026-11-05",
+      "source": "操作者手摆到全闭位置 + 只读监视（不使能）",
+      "closed_rad": -0.5095,
+      "closed_deg": -29.19,
+      "open_rad": -6.599,
+      "open_deg": -378.07,
+      "span_rad": 6.0895,
+      "status": "已写入 config（GRIPPER_CLOSED_RAD=-0.5095）",
+      "span_note": "全开沿用 10-08 的 -6.599；本次只重标全闭。跨度从 6.240 变为 6.0895（-2.4%）。",
+      "read_by": "只读监视 /tmp/gripper_readonly_monitor.py（不使能、不切模式）",
+      "observed": "全闭读数比 2026-10-08 的 -0.359 平移 -0.1505 rad；20 拍中位 -0.50950、std 0。"
+    },
+    {
+      "date": "2026-11-05",
+      "recorded_at": "2026-11-05T19:17:32.288142",
+      "source": "操作者分别确认闭合与全开位置；不使能、不切模式，各读取25次",
+      "closed_rad": 1.0561151504516602,
+      "closed_deg": 60.510940800704084,
+      "open_rad": -4.870870590209961,
+      "open_deg": -279.0803273734271,
+      "span_rad": 5.926985740661621,
+      "closed_std_rad": 0.0,
+      "open_std_rad": 0.0,
+      "status": "已写入真机配置；3次空载开合验证通过，操作者确认正常",
+      "raw_records": [
+        "gripper_closed_readonly_20261105_191617.json",
+        "gripper_open_readonly_20261105_191732.json"
+      ],
+      "verification": {
+        "date": "2026-11-05",
+        "cycles": 3,
+        "vmax_rad_s": 1.0,
+        "closed_measured_rad": 1.0568781,
+        "open_measured_rad": [
+          -4.8708706,
+          -4.8704891,
+          -4.8701077
+        ],
+        "peak_abs_motor_torque_nm": 0.3833942413330078,
+        "operator_confirmed": "开合正常",
+        "telemetry": "gripper_endpoints_verify_20261105.csv"
+      }
+    },
+    {
+      "date": "2026-11-05",
+      "recorded_at": "2026-11-05T20:03:39.249901",
+      "source": "操作者分别确认张开和闭合位置；不使能、不切模式，各采样25次",
+      "open_rad": -3.243114471435547,
+      "open_deg": -185.81677169105762,
+      "closed_rad": 2.5648508071899414,
+      "closed_deg": 146.9551263327061,
+      "span_rad": 5.807965278625488,
+      "open_std_rad": 0.0,
+      "closed_std_rad": 0.0,
+      "raw_records": [
+        "gripper_open_readonly_20261105_200240.json",
+        "gripper_closed_readonly_20261105_200339.json"
+      ],
+      "status": "3次空载开合验证完成，操作者确认表现正常",
+      "verification": {
+        "telemetry": "gripper_calib_200339_verify.csv",
+        "vmax_rad_s": 4.5,
+        "cycles": [
+          {
+            "cycle": 1,
+            "open_min_rad": -3.218317985534668,
+            "open_tail_rad": -3.218317985534668,
+            "closed_max_rad": 2.561417579650879,
+            "closed_tail_rad": 2.561417579650879
+          },
+          {
+            "cycle": 2,
+            "open_min_rad": -3.218317985534668,
+            "open_tail_rad": -3.218317985534668,
+            "closed_max_rad": 2.561417579650879,
+            "closed_tail_rad": 2.561417579650879
+          },
+          {
+            "cycle": 3,
+            "open_min_rad": -3.214503288269043,
+            "open_tail_rad": -3.214503288269043,
+            "closed_max_rad": 2.561417579650879,
+            "closed_tail_rad": 2.561417579650879
+          }
+        ],
+        "operator_confirmed": "表现正常",
+        "peak_abs_motor_torque_nm": 0.2612943649291992
+      }
+    },
+    {
+      "date": "2026-11-06",
+      "recorded_at": "2026-11-06T15:53:58.149026+08:00",
+      "source": "操作者手摆确认全闭与全开；失能后各只读采样25次，无运动或零位写入",
+      "open_rad": -1.7629890441894531,
+      "closed_rad": 4.168573379516602,
+      "span_rad": 5.931562423706055,
+      "open_std_rad": 0.0,
+      "closed_std_rad": 0.0,
+      "raw_records": [
+        "gripper_open_readonly_20261106_155358.json",
+        "gripper_closed_readonly_20261106_155308.json"
+      ],
+      "status": "已写入真机配置与官方库YAML，离线9/9检查通过；未使能或开合验证",
+      "previous_endpoint_shift_note": "Compared with Nov5: open +1.480125 rad, closed +1.603723 rad. Physical-to-encoder correspondence changed; underlying cause not established."
+    }
+  ],
+  "runtime_open_guard": {
+    "date": "2026-11-05",
+    "margin_rad": 0.02,
+    "command_min_rad": -3.223114471435547,
+    "arm_friction_feedforward_on_gripper": false,
+    "status": "当前20:03标定的3次空载开合完成，操作者确认正常",
+    "previous_calibration_verifications": [
+      {
+        "cycles": [
+          {
+            "cycle": 1,
+            "open_min_rad": -4.844930171966553,
+            "open_settled_rad": -4.844930171966553,
+            "open_boundary_clearance_rad": 0.025940418243408203,
+            "open_peak_abs_tau_nm": 0.16849803924560547
+          },
+          {
+            "cycle": 2,
+            "open_min_rad": -4.844930171966553,
+            "open_settled_rad": -4.844930171966553,
+            "open_boundary_clearance_rad": 0.025940418243408203,
+            "open_peak_abs_tau_nm": 0.1782665252685547
+          },
+          {
+            "cycle": 3,
+            "open_min_rad": -4.844930171966553,
+            "open_settled_rad": -4.844930171966553,
+            "open_boundary_clearance_rad": 0.025940418243408203,
+            "open_peak_abs_tau_nm": 0.16849803924560547
+          }
+        ],
+        "vmax_rad_s": 4.5,
+        "telemetry": "gripper_open_guard_verify_20261105.csv",
+        "startup_measured_rad": 2.752155303955078,
+        "scope": "仅验证本次3个开合循环中的全开边界；不说明失能后的机械位置"
+      }
+    ],
+    "verification": {
+      "telemetry": "gripper_calib_200339_verify.csv",
+      "vmax_rad_s": 4.5,
+      "cycles": [
+        {
+          "cycle": 1,
+          "open_min_rad": -3.218317985534668,
+          "open_tail_rad": -3.218317985534668,
+          "closed_max_rad": 2.561417579650879,
+          "closed_tail_rad": 2.561417579650879
+        },
+        {
+          "cycle": 2,
+          "open_min_rad": -3.218317985534668,
+          "open_tail_rad": -3.218317985534668,
+          "closed_max_rad": 2.561417579650879,
+          "closed_tail_rad": 2.561417579650879
+        },
+        {
+          "cycle": 3,
+          "open_min_rad": -3.214503288269043,
+          "open_tail_rad": -3.214503288269043,
+          "closed_max_rad": 2.561417579650879,
+          "closed_tail_rad": 2.561417579650879
+        }
+      ],
+      "operator_confirmed": "表现正常",
+      "peak_abs_motor_torque_nm": 0.2612943649291992
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "saved_at": "2026-11-12T23:58:53.859566+08:00",
+  "files": [
+    {
+      "path": "openpi/scripts/eval_fruit.py",
+      "sha256": "818bfe91eda774a2149d8876e68306eb18975b73c481b107072d2efb507c88e0"
+    },
+    {
+      "path": "run_eval_fruit.sh",
+      "sha256": "22135c81160d5b845957673000e7d5b74290fad9905881f133ecd82db17ce9fb"
+    },
+    {
+      "path": "openpi/scripts/train_fruit.py",
+      "sha256": "3783c2d0608ce55848752b3ce100174304d6bdd7f65750517bd79d1a67702d17"
+    },
+    {
+      "path": "openpi/src/openpi/models/pi0.py",
+      "sha256": "b5d6e31266fe512d4f7ffebe0af2929ed114c4a34678c471caf3b85f090d37bf"
+    },
+    {
+      "path": "openpi/src/openpi/models/gemma.py",
+      "sha256": "589b299a3d22262bfceec312e1a95170f7cc939418c12b61f54bafcedced074e"
+    },
+    {
+      "path": "openpi/src/openpi/models/model.py",
+      "sha256": "8d705d251a00edc114fe4f13206669eff976207582bc5d1953cc2b6c37c7b937"
+    },
+    {
+      "path": "openpi/src/openpi/models/pi0_config.py",
+      "sha256": "a995dc9da3e7881423fe900a781a4828134d8ac079fac272c7da345c4111b58d"
+    },
+    {
+      "path": "openpi/src/openpi/policies/robot_adapter.py",
+      "sha256": "7125dc11374b6c15e96db2e486edca044a77c356205e2dfd462aa1b0d0d1a954"
+    },
+    {
+      "path": "openpi/src/openpi/training/rtc_config.py",
+      "sha256": "e189f33322cafa869d735085ad209f4ad8321a9164537d6c5b336fd90546c3f8"
+    },
+    {
+      "path": "openpi/src/openpi/training/hdf5_joint_dataset.py",
+      "sha256": "307b13b98cad5805f60362a998102778434b4c0c0672fbf40655ce630cb1be7d"
+    },
+    {
+      "path": "openpi/src/openpi/transforms.py",
+      "sha256": "a1b94e9e72849a18834778f229c6bb389a495eb7fbe0aa800edea728b9424ff4"
+    },
+    {
+      "path": "run_eval_fruit_pilot.sh",
+      "sha256": "65fd1ae824d12e846b976810acfbe4aff31388b01ad1a5f73e4ab76d780ae4e4"
+    },
+    {
+      "path": "openpi/tests/rtc/test_fruit_eval.py",
+      "sha256": "09da99ae58bff2c0dbdbf291054afeb51f2cf541a8d6d5201981e9c66b9fad9d"
+    },
+    {
+      "path": "openpi/scripts/train.py",
+      "sha256": "9a365e53dc7908452d9b06f3b71bf6c482654a9e30ecba74ed7a4f5c8e98da1a",
+      "source_mtime_ns": 1794351860123538000
+    },
+    {
+      "path": "openpi/src/openpi/models_pytorch/pi0_pytorch.py",
+      "sha256": "4b154c27bf3d79fba65a99353cb8ed182c622b68f9de68baae33918c40f77dbb",
+      "source_mtime_ns": 1794342943857475000
+    },
+    {
+      "path": "openpi/src/openpi/policies/policy.py",
+      "sha256": "4e4b925da84578a65dc636e8e9b1c35985930dc47f846e6ebf84cb3c708e875f",
+      "source_mtime_ns": 1794342943858400000
+    },
+    {
+      "path": "openpi/src/openpi/policies/policy_config.py",
+      "sha256": "6a6f0ba910aaaa86937324a72a93ef349818c4c1b5176f75a12815ee62079e26",
+      "source_mtime_ns": 1794342960861873000
+    },
+    {
+      "path": "openpi/src/openpi/training/checkpoints.py",
+      "sha256": "0f357f9f3891559524d7f9dcfa0a3ea4df0d73404361b95ab366859434f09259",
+      "source_mtime_ns": 1794339831530790000
+    },
+    {
+      "path": "openpi/src/openpi/training/config.py",
+      "sha256": "3e2c5974869be94caa8dbf3303b2a030a7b5e63d1a91454ca1bbb45693b3f8d9",
+      "source_mtime_ns": 1794351682163024000
+    },
+    {
+      "path": "openpi/src/openpi/training/data_loader.py",
+      "sha256": "4c38f3c745fceaf424724bbeccf1e8eed454c09aa4f97f514a6f65371c898b06",
+      "source_mtime_ns": 1794351682168405000
+    },
+    {
+      "path": "openpi/src/openpi/models/rtc.py",
+      "sha256": "4f8432bd352b222667f1ba3d1952f802f8aaaace0595943948480fede5d8967c",
+      "source_mtime_ns": 1794339749458716000
+    },
+    {
+      "path": "openpi/src/openpi/training/rtc_metadata.py",
+      "sha256": "fb8240b8dd697dbb33def83ecd56389d2330d145e11e23a7797c5064fbcaac95",
+      "source_mtime_ns": 1794342810649257000
+    },
+    {
+      "path": "activate_openpi.sh",
+      "sha256": "96e2f599d8b13ffd326a8f56699a793c050c31fb80dfa0dbfa69fe79ee071bd8",
+      "source_mtime_ns": 1794335791452772000
+    },
+    {
+      "path": "run_openpi.sh",
+      "sha256": "4abb312567713eb89bab9bcd48bbb247c3825ed88f89bc238385a84300334fb0",
+      "source_mtime_ns": 1794335791454612000
+    }
+  ]
+}

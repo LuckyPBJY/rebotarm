@@ -1,0 +1,10 @@
+{
+  "upstream_tag": "v0.5.6",
+  "upstream_commit": "c652ce420e7da1008fa1864cc7f47d7d7c57fdb6",
+  "patch": "xr_teleop/rebot_b601_teleop/vendor/motorbridge_v0.5.6/ordered_feedback.patch",
+  "patch_sha256": "ce559282004de6fc0e63d3b0a2c4134d612d487a46694a6864f4ee32dd35e2ff",
+  "native_core_tests_passed": 23,
+  "installed_sdk_changed": false,
+  "limitation": "The tagged source version matches installed ABI version, but bit-for-bit build provenance is unavailable. This mechanism has not been proven to explain the230 observed J3 pairs.",
+  "next_step": "Expose atomic per-motor cache update age/sequence and bounded group freshness; immediate cached reads can mix previous command replies with current query replies even after ordering is repaired."
+}

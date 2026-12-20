@@ -1,0 +1,33 @@
+{
+  "phase": "formal_teleop_running",
+  "pid": 1011951,
+  "manifest": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/accepted_20261111_pico_formal/manifest.json",
+  "manifest_sha256": "27a58fef8c2a913280cc502e9e4a308f14d167eb288a673022606344ddea18a2",
+  "session_dir": "/home/fsh/zhaohao/rebotarm/xr_teleop/datasets/session_20261111_024418",
+  "telemetry": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/logs/accepted_20261111_024409_807190.csv",
+  "native_statuses": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "latest_faults": {
+    "sdk_fault": 0,
+    "feedback_fault": 0,
+    "writer_error": 0,
+    "control_period_fault": 0,
+    "limit_guard_emergency": 0,
+    "load_fault": 0,
+    "inertial_ff_fault": 0,
+    "task_velocity_feedback_fault": 0,
+    "equilibrium_motion_fault": 0
+  },
+  "gravity_ready": true,
+  "A_homing_flag_present": true,
+  "A_physically_triggered_by_assistant": false,
+  "offline_checks": 68,
+  "offline_failures": 0
+}

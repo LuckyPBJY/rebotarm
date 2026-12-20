@@ -1,0 +1,20 @@
+{
+  "status": "build validation passed; RTX 5080 on-device validation required",
+  "rtx5080_tested": false,
+  "tested_gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_job_id": 829294,
+  "gpu_job_state": "COMPLETED 0:0",
+  "jax_allocator_limit_bytes": 12751405562,
+  "checks_passed": [
+    "training input/output transform parity",
+    "CUDA sm_120 PTX assembly",
+    "JAX GPU bfloat16 JIT",
+    "baseline and RTC finite (50,7) inference",
+    "RTC physical prefix exact preservation",
+    "WebSocket round trip",
+    "directory relocation with CPU doctor",
+    "dependency consistency"
+  ],
+  "hardware_commands_sent": false,
+  "scope": "No physical robot or task success validation; actual RTX5080 speed/memory must be measured on destination"
+}

@@ -1,0 +1,22 @@
+{
+  "parent_manifest": "/home/fsh/zhaohao/rebotarm/xr_teleop/rebot_b601_teleop/profiles/accepted_20261111_pico_v5/manifest.json",
+  "parent_sha256": "954712d44cd9840c08a0a5d67ec12b20dc4e6d6e8421c924b9423753f418c11a",
+  "requested_change": "A smooth return-to-zero in formal teleop entry",
+  "normal_control_parameters_changed": false,
+  "existing_V5_modules_changed": false,
+  "source_changes": [
+    "xr_teleop/rebot_b601_teleop/scripts/launch_current_recording.py",
+    "xr_teleop/rebot_b601_teleop/scripts/start_recording.py",
+    "xr_teleop/rebot_b601_teleop/scripts/teleop_load_support_test.py",
+    "xr_teleop/rebot_b601_teleop/scripts/check_coordinated_profile.py",
+    "xr_teleop/rebot_b601_teleop/scripts/check_accepted_v5_profile.py",
+    "xr_teleop/rebot_b601_teleop/CURRENT_BASELINE.md",
+    "xr_teleop/rebot_b601_teleop/README.md"
+  ],
+  "new_sources": [
+    "formal_teleop.py",
+    "check_formal_homing.py"
+  ],
+  "simulation_or_urdf_changed": false,
+  "robot_accessed_during_sealing": false
+}

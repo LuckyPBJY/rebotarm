@@ -1,0 +1,69 @@
+{
+  "checked_at": "2026-11-13T01:02:01.605704+08:00",
+  "review_status": "complete",
+  "finding": "Original RTC recommendation is criterion-specific, not an unconditional best checkpoint or evidence of RTC superiority",
+  "original_latency_average_best": 15000,
+  "matched_d0_best": 67500,
+  "matched_d0_checkpoint": "/data/user/hzhao688/zhaohao/pro/rebot/runs/fruit_20261111/checkpoints/pi05_fruit_joints/fruit_20261111_rtc/67500",
+  "matched_d0_alias": "/data/user/hzhao688/zhaohao/pro/rebot/runs/fruit_eval_20261112_213743/best_rtc_d0",
+  "baseline_step": 130000,
+  "baseline_d0_joint_nmse": 0.04157654649657065,
+  "rtc_d0_joint_nmse": 0.042366646735487935,
+  "rtc_relative_difference_percent": 1.9003508119233903,
+  "rtc_minus_baseline_episode_bootstrap_ci95": [
+    -0.0006752088902971889,
+    0.002185069055627626
+  ],
+  "rtc_runner_up": 77500,
+  "rtc_runner_minus_best_ci95": [
+    -0.0005845059790197278,
+    0.000961410385650752
+  ],
+  "rtc_near_tie": true,
+  "padding_probe": {
+    "scope": "152 fixed observations over 19 episodes, seed42, checkpoint15000, same compiled executable A/B",
+    "d0_relative_change_percent": 0.08068477157920917,
+    "average_delay_relative_change_percent": -0.02738255047008975,
+    "conclusion": "No evidence of a material effect explaining the reported performance difference in this probe; not a proof that all inference paths are bug-free",
+    "same_graph_repeat_control": "bitwise equal"
+  },
+  "reproduction_checks": {
+    "15000": "all per-episode d0 metrics bitwise equal to original evaluation",
+    "77500": "all per-episode d0 metrics bitwise equal to original evaluation"
+  },
+  "training_comparison_limitations": [
+    "baseline trains all32 padded action channels; RTC supervises7 real channels and masks committed/padded time steps",
+    "Local RTC delay distribution is uniform0..10, different from the small-delay-biased official Kinetix reference",
+    "Both local variants start from pi05_base; RTC was not initialized from this task baseline checkpoint"
+  ],
+  "production_sources_and_weights": "unchanged during review; no speculative sampler change promoted",
+  "training": "remains stopped",
+  "task_success_rate": "excluded by user",
+  "valid_jobs": [
+    {
+      "job_id": "829084",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:02:11"
+    },
+    {
+      "job_id": "829099",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:08:03"
+    }
+  ],
+  "failed_diagnostic_control": {
+    "job_id": "829056",
+    "reason": "cross-compiled identity control did not pass a strict tolerance; archived and replaced with a same-executable A/B"
+  },
+  "source_hashes": {
+    "model": "b5d6e31266fe512d4f7ffebe0af2929ed114c4a34678c471caf3b85f090d37bf",
+    "evaluation": "818bfe91eda774a2149d8876e68306eb18975b73c481b107072d2efb507c88e0",
+    "sample_manifest": "8cc12d9f64422dc4f8c9b44726b97788071b1ef878994db27d46f7f20f1388f9"
+  },
+  "references": [
+    "https://github.com/Physical-Intelligence/real-time-chunking-kinetix/blob/main/src/model.py",
+    "https://github.com/Physical-Intelligence/real-time-chunking-kinetix#training-time-rtc"
+  ]
+}
